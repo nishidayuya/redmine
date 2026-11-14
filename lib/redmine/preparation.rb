@@ -25,6 +25,8 @@ module Redmine
       ApplicationRecord.include Redmine::Acts::Webhookable
       ApplicationRecord.include Redmine::I18n
 
+      ActiveJob::Serializers.add_serializers(Redmine::SensitiveStringSerializer)
+
       Scm::Base.add "Subversion"
       Scm::Base.add "Mercurial"
       Scm::Base.add "Cvs"

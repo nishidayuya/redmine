@@ -1115,6 +1115,22 @@ class MailerTest < ActiveSupport::TestCase
     assert_equal :it, current_language
   end
 
+  def test_deliver_account_information_should_send_password_without_logging_it
+    log = StringIO.new
+    logger = ActiveJob::Base.logger
+    ActiveJob::Base.logger = ActiveSupport::TaggedLogging.new(ActiveSupport::Logger.new(log))
+    begin
+      Mailer.deliver_account_information(User.find(2), 'pAsswORd')
+    ensure
+      ActiveJob::Base.logger = logger
+    end
+
+    assert_mail_body_match 'pAsswORd', last_email
+    assert_include 'Enqueued Mailer::DeliveryJob', log.string
+    assert_include '[FILTERED]', log.string
+    assert_not_include 'pAsswORd', log.string
+  end
+
   def test_with_deliveries_off
     Mailer.with_deliveries false do
       Mailer.test_email(User.find(1)).deliver_now

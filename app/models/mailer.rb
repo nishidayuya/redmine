@@ -368,7 +368,7 @@ class Mailer < ActionMailer::Base
   # Builds a mail to user about his account information.
   def account_information(user, password)
     @user = user
-    @password = password
+    @password = password.is_a?(Redmine::SensitiveString) ? password.value : password
     @login_url = url_for(:controller => 'account', :action => 'login')
     mail :to => user.mail,
       :subject => l(:mail_subject_register, Setting.app_title)
@@ -376,7 +376,8 @@ class Mailer < ActionMailer::Base
 
   # Notifies user about his account information.
   def self.deliver_account_information(user, password)
-    account_information(user, password).deliver_later
+    # Keep the password out of the logs and the queue of Active Job
+    account_information(user, Redmine::SensitiveString.new(password)).deliver_later
   end
 
   # Builds a mail to user about an account activation request.

@@ -1,0 +1,30 @@
+#!/bin/bash
+
+# Piping curl into sh only reports the status of sh, so pipefail is what makes a
+# failed download count as a failed update.
+set -euo pipefail
+
+# Codex CLI is installed by the standalone installer into a CODEX_HOME of its
+# own (see run_at_docker_build next to this file). codex does not recognize such
+# an installation as its own and never offers to update it, so running the
+# installer again is the way to refresh it. The installer does nothing when the
+# latest release is already installed. post_start_command.sh runs this after the
+# firewall is up, and the allow_hosts next to this file lets it reach
+# chatgpt.com and releases.openai.com.
+
+if ! command -v codex >/dev/null 2>&1; then
+  echo "codex is not installed. Skipping." >&2
+  exit 0
+fi
+
+echo "Updating Codex CLI (currently $(codex --version))..."
+
+# Updating is best-effort: a transient failure must never break the container
+# startup, because run-settings.sh stops at the first script that fails.
+if curl -fsSL --retry 3 --retry-all-errors https://chatgpt.com/codex/install.sh |
+  CODEX_HOME="$HOME/.local/share/codex" CODEX_NON_INTERACTIVE=1 sh
+then
+  echo "Codex CLI is now $(codex --version)."
+else
+  echo "Updating Codex CLI failed. Keeping the installed version." >&2
+fi

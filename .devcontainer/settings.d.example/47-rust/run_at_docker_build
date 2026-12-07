@@ -1,0 +1,6 @@
+#!/bin/sh
+
+set -eu
+
+# Installs rustc and cargo. mise installs and drives rustup under the hood.
+mise use -g rust@latest

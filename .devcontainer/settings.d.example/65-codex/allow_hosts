@@ -1,0 +1,17 @@
+#!/bin/sh
+
+set -eu
+
+sed -E -e '/^\s*#|^\s*$/ d' <<EOF
+# The OpenAI API, for "codex" signed in with an API key
+api.openai.com
+
+# Signing in with ChatGPT, and the ChatGPT backend that Codex talks to once
+# signed in. chatgpt.com also serves the standalone installer, install.sh.
+auth.openai.com
+chatgpt.com
+
+# Where the standalone installer downloads Codex CLI from. It falls back to the
+# GitHub Releases that 53-github allows.
+releases.openai.com
+EOF

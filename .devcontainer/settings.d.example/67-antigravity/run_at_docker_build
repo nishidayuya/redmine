@@ -1,0 +1,12 @@
+#!/bin/bash
+
+# Piping curl into bash only reports the status of bash, so pipefail is what
+# makes a failed download stop the build.
+set -euo pipefail
+
+# Antigravity CLI is distributed as a native binary, not via npm. It installs to
+# ~/.local/bin/agy, which the Dockerfile puts on PATH.
+#
+# Signing in and talking to the models goes through the Google APIs that
+# 35-google allows.
+curl -fsSL --retry 3 --retry-all-errors https://antigravity.google/cli/install.sh | bash

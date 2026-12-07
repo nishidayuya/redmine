@@ -1,0 +1,14 @@
+#!/bin/sh
+
+set -eu
+
+sed -E -e '/^\s*#|^\s*$/ d' <<EOF
+# Ruby source tarballs, downloaded by "mise use -g ruby@<version>" through
+# ruby-build when another version is installed inside the container. ruby-build
+# itself is fetched from GitHub, which 53-github allows.
+cache.ruby-lang.org
+
+# RubyGems, for "gem install" and "bundle install"
+rubygems.org
+index.rubygems.org
+EOF

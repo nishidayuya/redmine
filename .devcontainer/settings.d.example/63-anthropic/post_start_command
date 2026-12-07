@@ -1,0 +1,24 @@
+#!/bin/bash
+
+set -eu
+
+# Claude Code is installed by the native installer (see run_at_docker_build
+# next to this file), which keeps its versions under ~/.local/share/claude, so
+# "claude update" is the right mechanism to refresh it. post_start_command.sh
+# runs this after the firewall is up, and the allow_hosts next to this file lets
+# it reach downloads.claude.ai.
+
+if ! command -v claude >/dev/null 2>&1; then
+  echo "claude is not installed. Skipping." >&2
+  exit 0
+fi
+
+echo "Updating Claude Code (currently $(claude --version))..."
+
+# Updating is best-effort: a transient failure must never break the container
+# startup, because run-settings.sh stops at the first script that fails.
+if claude update; then
+  echo "Claude Code is now $(claude --version)."
+else
+  echo "claude update failed. Keeping the installed version." >&2
+fi

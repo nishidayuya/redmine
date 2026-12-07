@@ -165,12 +165,17 @@ ARG NODE_VERSION=24
 #   export.
 # - pandoc: Redmine::Markdownizer, which previews .docx and friends as
 #   Markdown. Without it those attachment tests skip themselves.
+# - chromium, chromium-driver: the system tests and Playwright MCP.
+#   dot-devcontainer leaves them to settings.d.example/85-chromium, which is up
+#   to each workspace.
 # - fonts-liberation: Chromium renders the system tests with it.
 # hadolint ignore=DL3008
 RUN sudo apt-get update \
     && sudo env -- DEBIAN_FRONTEND=noninteractive \
     apt-get -y install --no-install-recommends \
     bzr \
+    chromium \
+    chromium-driver \
     cvs \
     default-libmysqlclient-dev \
     default-mysql-client \

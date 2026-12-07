@@ -1,0 +1,13 @@
+#!/bin/bash
+
+# Piping curl into sh only reports the status of sh, so pipefail is what makes a
+# failed download stop the build.
+set -euo pipefail
+
+# Dev Container CLI is installed with the standalone script, which bundles its
+# own Node.js runtime (https://github.com/devcontainers/cli#install-script). It
+# installs to ~/.devcontainers/bin, which the Dockerfile puts on PATH.
+#
+# Building a dev container with it pulls images and features from the
+# registries that 73-docker and 37-microsoft allow.
+curl -fsSL --retry 3 --retry-all-errors https://raw.githubusercontent.com/devcontainers/cli/main/scripts/install.sh | sh

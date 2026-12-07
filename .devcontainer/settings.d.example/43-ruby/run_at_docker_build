@@ -1,0 +1,8 @@
+#!/bin/sh
+
+set -eu
+
+# Installs the latest Ruby with mise. The libraries Ruby is built against, such
+# as libssl-dev and libyaml-dev, are installed by the Dockerfile. Installing gems
+# goes through the RubyGems hosts that the allow_hosts next to this file allows.
+mise use -g ruby@latest

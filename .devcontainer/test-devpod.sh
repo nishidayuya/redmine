@@ -3,7 +3,7 @@
 # Starts this project's dev container with DevPod and runs the shared checks in
 # it. Reaching test-common.sh at all already proves that DevPod applied capAdd,
 # the /dev_container_home mount and postStartCommand, because
-# .devcontainer/post_start_command.d/00-firewall would have failed otherwise.
+# .devcontainer/firewall.sh would have failed otherwise.
 
 set -eux
 

@@ -1,0 +1,12 @@
+#!/bin/sh
+
+set -eu
+
+# Installs Chromium and its WebDriver, chromedriver, from Debian, for browser
+# tests such as Selenium or Capybara.
+sudo apt-get update
+sudo env -- DEBIAN_FRONTEND=noninteractive \
+  apt-get -y install --no-install-recommends \
+  chromium \
+  chromium-driver
+sudo rm -rf /var/lib/apt/lists/*

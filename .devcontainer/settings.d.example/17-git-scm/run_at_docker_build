@@ -1,0 +1,24 @@
+#!/bin/sh
+
+set -eu
+
+# Git is already provided by apt. This builds a newer Git from source and
+# manages it with mise instead, using the asdf-git plugin
+# (https://github.com/nishidayuya/asdf-git).
+
+# Git's extra build dependencies
+sudo apt-get update
+sudo env -- DEBIAN_FRONTEND=noninteractive \
+  apt-get -y install --no-install-recommends \
+  gettext \
+  libcurl4-openssl-dev \
+  libexpat1-dev
+sudo rm -rf /var/lib/apt/lists/*
+
+# Git 2.55 and later also build Rust code (libgitcore) unless NO_RUST is set.
+# This runs before 47-rust/run_at_docker_build, so Rust is installed here, which
+# also lets this directory work on its own. 47-rust then finds it installed.
+mise use -g rust@latest
+
+mise plugin add git https://github.com/nishidayuya/asdf-git
+mise use -g git@latest

@@ -1,0 +1,21 @@
+#!/bin/bash
+
+# Piping curl into sh only reports the status of sh, so pipefail is what makes a
+# failed download stop the build.
+set -euo pipefail
+
+# Install Codex CLI with the standalone installer
+# (https://github.com/openai/codex#installing-and-running-codex-cli). It puts
+# the release under $CODEX_HOME/packages and a symlink to it in ~/.local/bin,
+# which the Dockerfile puts on PATH.
+#
+# CODEX_HOME defaults to ~/.codex, which also holds the sign-in and the
+# configuration, so it is what one would put in DOT_DEVCONTAINER_HOME, and
+# link-dev-container-home.sh would then replace it, release and all, with a
+# symlink on start. Installing into a CODEX_HOME of its own keeps the release
+# out of the way. The variable is set for the installer only: codex itself
+# still reads the sign-in and the configuration from ~/.codex.
+#
+# CODEX_NON_INTERACTIVE keeps the installer from asking to start Codex.
+curl -fsSL --retry 3 --retry-all-errors https://chatgpt.com/codex/install.sh |
+  CODEX_HOME="$HOME/.local/share/codex" CODEX_NON_INTERACTIVE=1 sh

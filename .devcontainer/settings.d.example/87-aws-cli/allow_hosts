@@ -1,0 +1,57 @@
+#!/bin/sh
+
+set -eu
+
+# AWS IP ranges (IPv4 only)
+#
+# https://docs.aws.amazon.com/vpc/latest/userguide/aws-ip-ranges.html
+#
+# Every AWS service has an endpoint of its own in every region, such as
+# sts.ap-northeast-1.amazonaws.com or s3.us-east-1.amazonaws.com, and their
+# addresses rotate. Listing them as domains would both miss the ones a command
+# happens to use and get "connection refused" once firewall.sh's single lookup
+# goes stale, so the published ranges are allowed instead, the way 53-github
+# does for GitHub.
+#
+# The AMAZON service covers every range AWS owns, including the EC2 instances
+# and CloudFront distributions of every AWS customer. Those ranges are also
+# listed under EC2 and CLOUDFRONT with the very same prefixes, so they are taken
+# out, which leaves the ranges of AWS's own service endpoints. S3 stays, since
+# "aws s3" needs it, and with it every bucket of every customer: that is the
+# trade-off of this setting.
+#
+# awscli.amazonaws.com, which serves the bundle that "mise use -g
+# aws-cli@<version>" downloads, is on CloudFront and is emitted as a domain
+# instead. mise lists the versions through the GitHub API, which 53-github
+# allows. ip-ranges.amazonaws.com is emitted as well, so
+# that fetching the list still works when postStartCommand runs again in a
+# container whose firewall is already up.
+cat <<EOF
+awscli.amazonaws.com
+ip-ranges.amazonaws.com
+EOF
+
+# Same reasoning as in 53-github: piping curl into another command reports only
+# the last command's status, so an error response would leave the range list
+# empty and still exit 0. Fetch into a file and let curl's own status stop the
+# script.
+ip_ranges_json="$(mktemp)"
+trap 'rm -f "${ip_ranges_json}"' EXIT
+
+curl --fail --silent --show-error --location --retry 3 --retry-all-errors \
+  https://ip-ranges.amazonaws.com/ip-ranges.json > "${ip_ranges_json}"
+
+# The excluded prefixes are collected into an object rather than an array, so
+# that each lookup is a key access instead of a scan of thousands of entries.
+jq -r '
+  (
+    reduce (.prefixes[] | select(.service == "EC2" or .service == "CLOUDFRONT") | .ip_prefix) as $prefix
+      ({}; .[$prefix] = true)
+  ) as $excluded |
+  .prefixes[] |
+  select(.service == "AMAZON") |
+  .ip_prefix |
+  select($excluded[.] | not)
+' < "${ip_ranges_json}" |
+  grep -E '^([0-9]{1,3}\.){3}[0-9]{1,3}(/[0-9]{1,2})?$' |
+  sort -u

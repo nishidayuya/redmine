@@ -5,12 +5,9 @@
 # Dev Container CLI writes the feature lockfile.
 /.devpod-internal/
 /devcontainer-lock.json
-# Each workspace picks its own allowed hosts, starting from a copy of
-# allow_hosts.d.example; only the placeholder that keeps the directory is tracked.
-/allow_hosts.d/*
-!/allow_hosts.d/.keep
-# The same goes for the allowed networks and allow_networks.d.example.
-/allow_networks.d/*
-!/allow_networks.d/.keep
-# Tracked: the Docker Compose network of docker-compose.yml.
-!/allow_networks.d/10-compose
+# Each workspace picks its own settings, starting from copies of directories in
+# settings.d.example; only the placeholder that keeps the directory is tracked.
+/settings.d/*
+!/settings.d/.keep
+# Tracked: the setting for the Docker Compose stack of docker-compose.yml.
+!/settings.d/10-compose/

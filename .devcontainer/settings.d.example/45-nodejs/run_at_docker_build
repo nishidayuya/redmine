@@ -1,0 +1,9 @@
+#!/bin/sh
+
+set -eu
+
+# The Dev Container CLI standalone installer bundles its own Node.js runtime, so
+# the image does not need Node.js. This installs it for a project that does, and
+# with it npm, which reaches the npm registry through the allow_hosts next to
+# this file.
+mise use -g node@24

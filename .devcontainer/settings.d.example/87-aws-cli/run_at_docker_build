@@ -1,0 +1,10 @@
+#!/bin/sh
+
+set -eu
+
+# Installs AWS CLI v2 with mise. mise's aws-cli is the aqua package
+# aws/aws-cli, which on Linux downloads the official bundle from
+# awscli.amazonaws.com for this architecture and links aws and aws_completer
+# into the mise shims directory, which the Dockerfile puts on PATH. The bundle
+# carries its own Python, so it needs nothing else from the image.
+mise use -g aws-cli@latest

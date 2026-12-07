@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# Piping curl into bash only reports the status of bash, so pipefail is what
+# makes a failed download stop the build.
+set -euo pipefail
+
+# Install Claude Code via the native installer
+# (https://code.claude.com/docs/ja/quickstart). It installs to ~/.local/bin,
+# which the Dockerfile puts on PATH.
+curl -fsSL --retry 3 --retry-all-errors https://claude.ai/install.sh | bash

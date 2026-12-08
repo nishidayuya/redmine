@@ -172,9 +172,7 @@ class IssueImport < Import
       end
     end
     if is_private = row_value(row, 'is_private')
-      if yes?(is_private)
-        attributes['is_private'] = '1'
-      end
+      attributes['is_private'] = yes?(is_private) ? '1' : '0'
     end
     if parent_issue_id = row_value(row, 'parent_issue_id')
       if parent_issue_id.start_with? '#'
@@ -266,7 +264,9 @@ class IssueImport < Import
           )
 
           if decl[:other_id]
-            relation.issue_to_id = decl[:other_id]
+            # Only relate to issues the user can see, as IssueRelation#safe_attributes= does
+            relation.issue_to = Issue.visible(user).find_by_id(decl[:other_id])
+            next unless relation.issue_to
           elsif decl[:other_pos]
             if use_unique_id?
               issue_id = items.where(:unique_id => decl[:other_pos]).first.try(:obj_id)

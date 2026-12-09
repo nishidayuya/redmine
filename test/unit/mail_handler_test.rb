@@ -180,6 +180,21 @@ class MailHandlerTest < ActiveSupport::TestCase
     assert_equal true, issue.reload.is_private
   end
 
+  def test_add_issue_with_private_keyword_no_should_override_tracker_private_by_default_setting
+    User.find_by_mail('jsmith@somenet.foo').update_attribute 'language', 'fr'
+    MemberRole.create! member_id: 3, role_id: 1
+    Project.find(2).trackers.update_all(:private_by_default => true)
+
+    issue =
+      submit_email(
+        'ticket_with_localized_private_flag.eml',
+        :allow_override => 'is_private,tracker,category,priority'
+      ) {|email| email.sub!('oui', 'non')}
+    assert issue.is_a?(Issue)
+    assert_not issue.new_record?
+    assert_equal false, issue.reload.is_private
+  end
+
   def test_add_issue_with_group_assignment
     with_settings :issue_group_assignment => '1' do
       issue = submit_email('ticket_on_given_project.eml', :allow_override => ['assigned_to']) do |email|
@@ -209,6 +224,23 @@ class MailHandlerTest < ActiveSupport::TestCase
     assert_nil issue.category
     assert_equal 'High', issue.priority.to_s
     assert issue.description.include?('Lorem ipsum dolor sit amet, consectetuer adipiscing elit.')
+  end
+
+  def test_add_issue_with_unallowed_tracker_should_use_the_default_tracker
+    # This email contains: 'Tracker: Feature Request'
+    User.find_by_login('jsmith').roles_for_project(Project.find(2)).each do |role|
+      role.set_permission_trackers :add_issues, [3]
+      role.save!
+    end
+
+    issue =
+      submit_email(
+        'ticket_with_attributes.eml',
+        :allow_override => ['tracker']
+      )
+    assert issue.is_a?(Issue)
+    assert !issue.new_record?
+    assert_equal 'Support request', issue.reload.tracker.to_s
   end
 
   def test_add_issue_with_spaces_between_attribute_and_separator
@@ -990,6 +1022,35 @@ class MailHandlerTest < ActiveSupport::TestCase
     # keywords should be removed from the email body
     assert !journal.notes.match(/^Status:/i)
     assert !journal.notes.match(/^Start Date:/i)
+  end
+
+  def test_update_issue_with_unallowed_tracker_should_keep_the_tracker
+    User.find_by_login('jsmith').roles_for_project(Project.find(1)).each do |role|
+      role.set_permission_trackers :add_issues, [3]
+      role.save!
+    end
+
+    journal =
+      submit_email(
+        'ticket_reply_with_status.eml',
+        :allow_override => ['tracker', 'status']
+      ) do |raw|
+        raw.sub!('Status: Resolved', "Status: Resolved\nTracker: Bug")
+      end
+    assert journal.is_a?(Journal)
+    issue = Issue.find(2)
+    assert_equal 'Feature request', issue.tracker.name
+    assert_equal IssueStatus.find_by_name("Resolved"), issue.status
+  end
+
+  def test_update_issue_with_private_keyword_no
+    Role.find(1).add_permission! :set_issues_private
+    Issue.find(2).update_columns(:is_private => true)
+    journal = submit_email('ticket_reply_with_status.eml', :allow_override => 'is_private') do |email|
+      email.gsub!('Status: Resolved', 'Private: No')
+    end
+    assert journal.is_a?(Journal)
+    assert_equal false, Issue.find(2).is_private
   end
 
   def test_update_issue_with_attachment

@@ -23,7 +23,10 @@ module Redmine
   #
   # A text formatter displays the toolbar by defining WIKI_TOOLBAR_BUTTONS, the
   # groups of buttons, in its helper module. What each button inserts in the
-  # text is defined in app/javascript/wiki_formatting/<format>.js.
+  # text is defined in app/javascript/wiki_formatting/<syntax>.js, where
+  # <syntax> defaults to the formatter name and can be overridden via
+  # WIKI_TOOLBAR_SYNTAX (e.g. so custom formatters including a core helper
+  # inherit its JavaScript syntax module).
   module WikiToolbar
     LABELS = {
       'strong' => :label_wiki_toolbar_strong,
@@ -56,7 +59,13 @@ module Redmine
     # does not use the toolbar
     def self.buttons(format)
       helper = Redmine::WikiFormatting.helper_for(format)
-      helper.const_get(:WIKI_TOOLBAR_BUTTONS) if helper.const_defined?(:WIKI_TOOLBAR_BUTTONS)
+      helper_const(helper, :WIKI_TOOLBAR_BUTTONS)
+    end
+
+    # Returns the JavaScript syntax module name for the given text formatter
+    def self.syntax_for(format)
+      helper = Redmine::WikiFormatting.helper_for(format)
+      helper_const(helper, :WIKI_TOOLBAR_SYNTAX) || format.to_s
     end
 
     # Returns the names of the buttons that open a dropdown menu
@@ -73,6 +82,20 @@ module Redmine
     def self.shortcut_for(name)
       SHORTCUTS[name]
     end
+
+    # Returns a Hash mapping shortcut key => button name for the given text formatter
+    def self.shortcuts_for(format)
+      buttons(format).to_a.flatten.each_with_object({}) do |name, map|
+        shortcut = shortcut_for(name)
+        map[shortcut] = name if shortcut
+      end
+    end
+
+    def self.helper_const(helper, const_name)
+      owner = helper.ancestors.take_while {|mod| mod != Object}.find {|mod| mod.const_defined?(const_name, false)}
+      owner&.const_get(const_name, false)
+    end
+    private_class_method :helper_const
 
     # Helper methods of the text formatters that use the toolbar
     module Helper

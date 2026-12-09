@@ -206,7 +206,7 @@ class MailHandler < ActionMailer::Base
         issue.tracker_id ||= project.trackers.first.try(:id)
       end
     end
-    issue.safe_attributes = attributes
+    issue.safe_attributes = without_unallowed_tracker(issue, attributes)
     issue.safe_attributes = {'custom_field_values' => custom_field_values_from_keywords(issue)}
     issue.subject = cleaned_up_subject
     if issue.subject.blank?
@@ -254,7 +254,7 @@ class MailHandler < ActionMailer::Base
       # If the received email was a reply to a private note, make the added note private
       issue.private_notes = true
     end
-    issue.safe_attributes = issue_attributes_from_keywords(issue)
+    issue.safe_attributes = without_unallowed_tracker(issue, issue_attributes_from_keywords(issue))
     issue.safe_attributes = {'custom_field_values' => custom_field_values_from_keywords(issue)}
     journal.notes = cleaned_up_text_body
 
@@ -473,6 +473,19 @@ class MailHandler < ActionMailer::Base
     target
   end
 
+  # Removes a tracker that the sender cannot use from the given attributes.
+  # The sender of an email cannot correct the tracker and submit again like
+  # the user of the form or of the API. The issue therefore keeps its tracker
+  # or gets the default one, and the email is not rejected.
+  def without_unallowed_tracker(issue, attrs)
+    tracker_id = attrs['tracker_id']
+    if tracker_id && tracker_id != issue.tracker_id &&
+         !issue.allowed_target_trackers(user).exists?(tracker_id)
+      attrs = attrs.except('tracker_id')
+    end
+    attrs
+  end
+
   # Returns a Hash of issue attributes extracted from keywords in the email body
   def issue_attributes_from_keywords(issue)
     attrs = {
@@ -488,7 +501,7 @@ class MailHandler < ActionMailer::Base
       'done_ratio' => get_keyword(:done_ratio, :format => '(\d|10)?0'),
       'is_private' => get_keyword_bool(:is_private),
       'parent_issue_id' => get_keyword(:parent_issue)
-    }.delete_if {|k, v| v.blank?}
+    }.delete_if {|k, v| v.blank? && v != false}
 
     attrs
   end

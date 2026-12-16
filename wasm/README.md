@@ -97,6 +97,13 @@ issue with an attachment, reloads, and checks them. Chromium, Firefox and
 WebKit pass; WebKit of Playwright has no OPFS, so the attachment does not
 survive the reload there.
 
+## Publishing
+
+The "Redmine on WebAssembly" workflow (`.github/workflows/wasm-pages.yml`)
+builds everything and publishes `public/wasm` on GitHub Pages. It runs only by
+hand, and needs GitHub Pages enabled with GitHub Actions as its source and the
+branch allowed to deploy to the `github-pages` environment.
+
 ## Limitations
 
 - Each browser keeps its own Redmine, with its own data. Clearing the site data

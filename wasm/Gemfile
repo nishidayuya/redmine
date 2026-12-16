@@ -16,6 +16,7 @@ WASM_SKIPPED_GEMS = %w[
   mysql2
   pg
   sidekiq
+  sqlite3
   trilogy
   tiny_tds
   activerecord-sqlserver-adapter

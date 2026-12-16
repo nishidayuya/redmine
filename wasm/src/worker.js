@@ -1,0 +1,94 @@
+// Web Worker that runs Redmine: it opens the PGlite database kept in
+// IndexedDB, boots Redmine on ruby.wasm, and answers the requests that
+// redmine.js forwards from the service worker.
+//
+// Messages in: {type: "request", id, request}.
+// Messages out: {type: "progress", message}, {type: "output", line},
+// {type: "ready"}, {type: "error", message}, {type: "response", id, response}.
+
+import { PGlite } from "@electric-sql/pglite";
+import { initRedmineVM, registerPGlite, requestHandler } from "./vm.js";
+
+const DATABASE_NAME = "redmine";
+const baseURL = new URL("./", self.location.href);
+// Redmine runs under app/ (see sw.js).
+const relativeURLRoot = new URL("app", baseURL).pathname;
+
+const post = (message) => self.postMessage(message);
+const progress = (message) => post({ type: "progress", message });
+
+const databaseExists = async () => {
+  const databases = await indexedDB.databases();
+  return databases.some((d) => d.name === `/pglite/${DATABASE_NAME}`);
+};
+
+const openDatabase = async () => {
+  if (await databaseExists()) {
+    progress("Opening the database...");
+    return PGlite.create(`idb://${DATABASE_NAME}`, { relaxedDurability: true });
+  }
+
+  progress("Loading the initial database...");
+  const response = await fetch(new URL("redmine-db.tar.gz", baseURL));
+  if (!response.ok) throw new Error(`Failed to load the initial database: ${response.status}`);
+  return PGlite.create(`idb://${DATABASE_NAME}`, {
+    relaxedDurability: true,
+    loadDataDir: await response.blob(),
+  });
+};
+
+const boot = async () => {
+  const db = await openDatabase();
+  registerPGlite(db);
+
+  progress("Loading Redmine (redmine.wasm)...");
+  const module = await WebAssembly.compileStreaming(
+    fetch(new URL("redmine.wasm", baseURL)),
+  );
+
+  progress("Booting Redmine...");
+  const vm = await initRedmineVM(module, {
+    env: { RAILS_RELATIVE_URL_ROOT: relativeURLRoot },
+    onOutput: (line) => {
+      console.log(line);
+      post({ type: "output", line });
+    },
+  });
+  return requestHandler(vm);
+};
+
+const ready = boot();
+ready.then(
+  () => post({ type: "ready" }),
+  (e) => {
+    console.error(e);
+    post({ type: "error", message: e.message });
+  },
+);
+
+const errorResponse = (status, message) => ({
+  status,
+  headers: [["content-type", "text/plain; charset=utf-8"]],
+  body: null,
+  text: message,
+});
+
+// Redmine handles one request at a time.
+let queue = Promise.resolve();
+
+self.addEventListener("message", (event) => {
+  const { type, id, request } = event.data;
+  if (type !== "request") return;
+
+  queue = queue.then(async () => {
+    let response;
+    try {
+      const handle = await ready;
+      response = await handle(request);
+    } catch (e) {
+      console.error(e);
+      response = errorResponse(500, `Redmine on WebAssembly failed: ${e.message}`);
+    }
+    post({ type: "response", id, response });
+  });
+});

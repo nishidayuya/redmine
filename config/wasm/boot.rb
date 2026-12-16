@@ -14,7 +14,7 @@ Dir.chdir('/rails')
 # https://github.com/ruby/ruby.wasm/issues/556
 require 'fileutils'
 FileUtils.mkdir_p('/dev')
-File.write('/dev/null', '') unless File.exist?('/dev/null')
+File.write(File::NULL, '') unless File.exist?(File::NULL)
 
 # The file system of WASI reports no permissions, so Dir.tmpdir finds no
 # usable directory.
@@ -36,14 +36,14 @@ require 'wasmify/rails/shim'
 # real Nokogiri (built into redmine.wasm, see wasm/build_ruby.rb), IPAddr and
 # rails-html-sanitizer. Use only the stubs of the libraries that are not in
 # redmine.wasm, from a copy of them.
-wasmify_shims_path = $LOAD_PATH.find {|path| path.end_with?('/wasmify/rails/shims')}
-$LOAD_PATH.delete(wasmify_shims_path)
+wasmify_shims_path = $:.find {|path| path.end_with?('/wasmify/rails/shims')}
+$:.delete(wasmify_shims_path)
 shims_path = '/tmp/redmine-wasm-shims'
 %w[socket.rb nio.rb io/console.rb io/console/size.rb io/wait.rb].each do |name|
   FileUtils.mkdir_p(File.dirname(File.join(shims_path, name)))
   FileUtils.cp(File.join(wasmify_shims_path, name), File.join(shims_path, name))
 end
-$LOAD_PATH.push(shims_path)
+$:.push(shims_path)
 
 # The shim of wasmify-rails requires only the gems in the "wasm" group, but
 # Redmine's Gemfile does not use one: require the gems of the default group,

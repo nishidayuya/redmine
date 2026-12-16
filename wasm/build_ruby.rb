@@ -162,9 +162,9 @@ module CommonmarkerExtension
     FileUtils.cp(srcdir_path.parent.parent / 'Cargo.lock', cargo_path)
     cargo_toml_path = cargo_path / 'Cargo.toml'
     cargo_toml = cargo_toml_path.read
-    cargo_toml.sub!(%q([target.'cfg(not(windows))'.dependencies]),
+    cargo_toml.sub!("[target.'cfg(not(windows))'.dependencies]",
                     %q([target.'cfg(not(any(windows, target_family = "wasm")))'.dependencies]))
-    cargo_toml.sub!(%q([target.'cfg(windows)'.dependencies]),
+    cargo_toml.sub!("[target.'cfg(windows)'.dependencies]",
                     %q([target.'cfg(any(windows, target_family = "wasm"))'.dependencies]))
     cargo_toml.sub!('crate-type = ["cdylib"]', 'crate-type = ["staticlib"]')
     cargo_toml_path.write(cargo_toml)

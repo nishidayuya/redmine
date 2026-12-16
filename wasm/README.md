@@ -12,15 +12,15 @@ http://localhost:8000/wasm/redmine.html. Service workers do not work on
 
 Sign in as `admin` with the password `admin`; Redmine then asks to change it.
 
-The first start downloads about 160 MB (`redmine.wasm`) and takes about 15
-seconds after that on a desktop computer, as does every later start (reloading
-`redmine.html`).
+The first start downloads about 80 MB (`redmine.wasm.gz`, PGlite and the initial
+database), and every start, reloading `redmine.html`, takes about 20 seconds
+on a desktop computer.
 
 ## How it works
 
 - `public/wasm/redmine.html` starts a Web Worker (`src/worker.js`). The worker
-  opens the PGlite database kept in IndexedDB, loads `redmine.wasm` (ruby.wasm
-  with the gems and the application packed in), and boots Redmine with
+  opens the PGlite database kept in IndexedDB, loads `redmine.wasm.gz`
+  (ruby.wasm with the gems and the application packed in, compressed), and boots Redmine with
   `config/wasm/boot.rb`, in the `wasm` Rails environment
   (`config/environments/wasm.rb`).
 - A service worker (`src/sw.js`) receives the requests for
@@ -65,7 +65,7 @@ runs every step; give step names to run some of them:
 |----------|-------------------------------------|--------------------------------------------------|
 | `ruby`   | `tmp/wasm/ruby.wasm`                | Takes about 30 minutes the first time.           |
 | `assets` | `public/assets`                     | `bin/rails assets:precompile`                    |
-| `pack`   | `public/wasm/redmine.wasm`, `assets` | Packs `app`, `config`, `db`, `lib`, `public`.    |
+| `pack`   | `public/wasm/redmine.wasm.gz`, `assets` | Packs `app`, `config`, `db`, `lib`, `public`. |
 | `js`     | `public/wasm/*.js`, PGlite files    | Bundles `src` with esbuild.                      |
 | `db`     | `public/wasm/redmine-db.tar.gz`     | `REDMINE_LANG` sets the language of the data.    |
 

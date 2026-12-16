@@ -8,20 +8,23 @@
 # Steps, run in this order when none is given:
 #   ruby    Build ruby.wasm with the gems of Redmine (tmp/wasm/ruby.wasm).
 #   assets  Precompile the assets into public/assets.
-#   pack    Pack Redmine into ruby.wasm (public/wasm/redmine.wasm), and copy
-#           the assets (public/wasm/assets).
+#   pack    Pack Redmine into ruby.wasm (tmp/wasm/redmine.wasm, compressed into
+#           public/wasm/redmine.wasm.gz), and copy the assets
+#           (public/wasm/assets).
 #   js      Bundle the JavaScript and copy PGlite into public/wasm.
 #   db      Create the initial database (public/wasm/redmine-db.tar.gz).
 
 require 'fileutils'
 require 'open3'
 require 'pathname'
+require 'zlib'
 
 ROOT_PATH = Pathname(__dir__).parent.expand_path
 WASM_PATH = ROOT_PATH / 'wasm'
 TMP_PATH = ROOT_PATH / 'tmp/wasm'
 OUTPUT_PATH = ROOT_PATH / 'public/wasm'
 RUBY_WASM_PATH = TMP_PATH / 'ruby.wasm'
+REDMINE_WASM_PATH = TMP_PATH / 'redmine.wasm'
 STAGE_PATH = TMP_PATH / 'stage'
 
 # The files of Redmine packed into redmine.wasm, under /rails: those in git
@@ -96,8 +99,14 @@ end
 
 def pack
   stage
+  run(*%W[wasi-vfs pack #{RUBY_WASM_PATH} --dir #{STAGE_PATH}::/rails -o #{REDMINE_WASM_PATH}])
+  # Compressed to about a third. The browser decompresses it itself (see
+  # wasm/src/worker.js), since static hosts do not all compress responses.
   OUTPUT_PATH.mkpath
-  run(*%W[wasi-vfs pack #{RUBY_WASM_PATH} --dir #{STAGE_PATH}::/rails -o #{OUTPUT_PATH / 'redmine.wasm'}])
+  (OUTPUT_PATH / 'redmine.wasm').delete if (OUTPUT_PATH / 'redmine.wasm').exist?
+  Zlib::GzipWriter.open((OUTPUT_PATH / 'redmine.wasm.gz').to_s, Zlib::BEST_COMPRESSION) do |gzip|
+    REDMINE_WASM_PATH.open('rb') {|file| IO.copy_stream(file, gzip)}
+  end
   FileUtils.rm_rf(OUTPUT_PATH / 'assets')
   FileUtils.cp_r(ROOT_PATH / ASSETS_PATH, OUTPUT_PATH / 'assets')
 end
@@ -108,7 +117,7 @@ def build_js
 end
 
 def prepare_db
-  run('node prepare-db.mjs', chdir: WASM_PATH)
+  run(*%W[node prepare-db.mjs #{REDMINE_WASM_PATH}], chdir: WASM_PATH)
 end
 
 STEPS = {

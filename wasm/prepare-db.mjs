@@ -12,7 +12,7 @@ import { initRedmineVM, registerPGlite, rubyRunner, requestHandler } from "./src
 import { base64ToBytes } from "./src/base64.js";
 
 const publicURL = new URL("../public/wasm/", import.meta.url);
-const wasmPath = process.argv[2] ?? new URL("redmine.wasm", publicURL);
+const wasmPath = process.argv[2] ?? new URL("../tmp/wasm/redmine.wasm", import.meta.url);
 const lang = process.env.REDMINE_LANG ?? "en";
 
 const time = async (label, f) => {

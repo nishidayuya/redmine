@@ -38,14 +38,25 @@ const openDatabase = async () => {
   });
 };
 
+// Fetches redmine.wasm.gz and compiles it while decompressing it. A server may
+// have decompressed it already, if it sent it with Content-Encoding: gzip.
+const compileRedmine = async () => {
+  const response = await fetch(new URL("redmine.wasm.gz", baseURL));
+  if (!response.ok) throw new Error(`Failed to load redmine.wasm.gz: ${response.status}`);
+  const body = response.headers.get("Content-Encoding")?.includes("gzip")
+    ? response.body
+    : response.body.pipeThrough(new DecompressionStream("gzip"));
+  return WebAssembly.compileStreaming(
+    new Response(body, { headers: { "Content-Type": "application/wasm" } }),
+  );
+};
+
 const boot = async () => {
   const db = await openDatabase();
   registerPGlite(db);
 
-  progress("Loading Redmine (redmine.wasm)...");
-  const module = await WebAssembly.compileStreaming(
-    fetch(new URL("redmine.wasm", baseURL)),
-  );
+  progress("Loading Redmine (redmine.wasm.gz)...");
+  const module = await compileRedmine();
 
   progress("Loading the files...");
   const files = await loadFiles();

@@ -107,14 +107,20 @@ try {
           }
           return names;
         };
-        const files = await list(await (await navigator.storage.getDirectory()).getDirectoryHandle("redmine-files", { create: true }));
+        // null where OPFS is not available, and the attachments are kept in
+        // memory only (see src/file_store.js).
+        const files = await navigator.storage
+          .getDirectory()
+          .then((root) => root.getDirectoryHandle("redmine-files", { create: true }))
+          .then((handle) => list(handle), () => null);
         return JSON.stringify({ signedIn, description, download: download.status, identical, files });
       },
       PNG,
     ),
   );
-  const { signedIn, download, identical } = JSON.parse(result);
-  failed = !(signedIn && download === 200 && identical);
+  const { signedIn, download, identical, files } = JSON.parse(result);
+  if (files === null) console.log(`[${browserName}] OPFS is not available: the attachment is not expected to survive the reload`);
+  failed = !(signedIn && (files === null || (download === 200 && identical)));
   if (failed) {
     console.log(await page.evaluate(() => document.getElementById("output").textContent.split("\n").slice(-40).join("\n")));
   }

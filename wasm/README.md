@@ -40,7 +40,8 @@ seconds after that on a desktop computer, as does every later start (reloading
 - Attachments are kept in the Origin Private File System of the browser
   (`src/file_store.js`): Redmine writes them to `/files`, an in-memory
   directory of WASI, which the worker fills from OPFS on boot and writes back
-  to OPFS after each request.
+  to OPFS after each request. Where OPFS is not available, as in private
+  browsing of Safari, they are kept in memory only, until the page is reloaded.
 - On the first start, the database is loaded from `redmine-db.tar.gz`: a
   PGlite database migrated and with the default data loaded, which
   `prepare-db.mjs` makes by running the same `redmine.wasm` on Node.js.
@@ -76,6 +77,21 @@ WASI for them.
 
 `ruby wasm/build.rb pack db` is enough after changing the Ruby code of
 Redmine; `ruby wasm/build.rb js` after changing `wasm/src`.
+
+## Checking
+
+```sh
+cd wasm
+npx playwright install firefox webkit
+npm run test:browser -- firefox
+BROWSER_PATH=/usr/bin/chromium npm run test:browser -- chromium
+```
+
+`test/browser.mjs` serves nothing itself: serve `public` as above first. It
+boots `redmine.html` with a fresh profile, signs in, creates a project and an
+issue with an attachment, reloads, and checks them. Chromium, Firefox and
+WebKit pass; WebKit of Playwright has no OPFS, so the attachment does not
+survive the reload there.
 
 ## Limitations
 

@@ -35,8 +35,20 @@ const readDirectory = async (handle) => {
   return new Directory(contents);
 };
 
+// Whether OPFS is available. It is not in some private modes of browsers, such
+// as that of Safari, where the files are then kept in memory only.
+let opfsAvailable = true;
+
 // Returns the contents for the /files directory of WASI, read from OPFS.
-export const loadFiles = async () => (await readDirectory(await opfsRoot())).contents;
+export const loadFiles = async () => {
+  try {
+    return (await readDirectory(await opfsRoot())).contents;
+  } catch (e) {
+    console.warn("OPFS is not available: attachments are kept in memory only.", e);
+    opfsAvailable = false;
+    return new Map();
+  }
+};
 
 // Safari has no createWritable, but every browser has createSyncAccessHandle
 // in a dedicated worker, where this runs.
@@ -77,4 +89,4 @@ const writeDirectory = async (contents, handle) => {
 
 // Writes the changes of the /files directory of WASI to OPFS, and returns the
 // number of files and directories written or removed.
-export const syncFiles = async (contents) => writeDirectory(contents, await opfsRoot());
+export const syncFiles = async (contents) => (opfsAvailable ? writeDirectory(contents, await opfsRoot()) : 0);

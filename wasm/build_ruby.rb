@@ -7,6 +7,7 @@
 
 require 'bundler/setup'
 require 'digest'
+require 'json'
 require 'fileutils'
 require 'pathname'
 require 'rubygems/package'
@@ -132,6 +133,84 @@ module NokogiriExtension
   end
 end
 RubyWasm::CrossRubyExtProduct.prepend(NokogiriExtension)
+
+# Builds the extension of commonmarker, written in Rust, for WebAssembly.
+#
+# Its extconf.rb uses rb_sys, which builds only shared libraries, but ruby.wasm
+# links the extensions statically. Instead, build a static library with cargo
+# for the wasm32-wasip1 target, and give ruby.wasm a Makefile with nothing left
+# to do. Cargo needs the wasm32-wasip1 target of Rust ("rustup target add
+# wasm32-wasip1").
+#
+# The standard library of Rust in the static library needs functions that the
+# libc of ruby.wasm lacks: wasm/pthread_key_stubs.c provides them.
+#
+# commonmarker uses Oniguruma for syntax highlighting everywhere but on Windows,
+# where it uses fancy-regex instead, because the Oniguruma that Ruby links
+# statically collides with it. ruby.wasm links Ruby statically too, so use
+# fancy-regex for WebAssembly as well.
+module CommonmarkerExtension
+  def do_legacy_extconf(executor, crossruby)
+    return super unless @srcdir.include?('/commonmarker-')
+
+    objdir_path = Pathname(product_build_dir(crossruby))
+    cargo_path = objdir_path / 'cargo'
+    FileUtils.rm_rf(cargo_path)
+    cargo_path.mkpath
+    srcdir_path = Pathname(@srcdir)
+    %w[Cargo.toml build.rs src].each {|name| FileUtils.cp_r(srcdir_path / name, cargo_path)}
+    FileUtils.cp(srcdir_path.parent.parent / 'Cargo.lock', cargo_path)
+    cargo_toml_path = cargo_path / 'Cargo.toml'
+    cargo_toml = cargo_toml_path.read
+    cargo_toml.sub!(%q([target.'cfg(not(windows))'.dependencies]),
+                    %q([target.'cfg(not(any(windows, target_family = "wasm")))'.dependencies]))
+    cargo_toml.sub!(%q([target.'cfg(windows)'.dependencies]),
+                    %q([target.'cfg(any(windows, target_family = "wasm"))'.dependencies]))
+    cargo_toml.sub!('crate-type = ["cdylib"]', 'crate-type = ["staticlib"]')
+    cargo_toml_path.write(cargo_toml)
+
+    # rb-sys reads RbConfig of the Ruby for WebAssembly through this script.
+    ruby_path = objdir_path / 'target-ruby'
+    ruby_path.write("#!/bin/sh\nexec #{crossruby.baseruby_path} -I#{crossruby.build_dir} \"$@\"\n")
+    ruby_path.chmod(0o755)
+    sysroot_path = Pathname(@toolchain.wasi_sdk_path) / 'share/wasi-sysroot'
+    env = {
+      'RUBY' => ruby_path.to_s,
+      'RBCONFIG_rubyhdrdir' => (Pathname(crossruby.source.src_dir) / 'include').to_s,
+      'RBCONFIG_rubyarchhdrdir' => (Pathname(crossruby.build_dir) / '.ext/include/wasm32-wasi').to_s,
+      'BINDGEN_EXTRA_CLANG_ARGS' => "--sysroot=#{sysroot_path} -D_WASI_EMULATED_SIGNAL -D_WASI_EMULATED_MMAN " \
+                                    '-D_WASI_EMULATED_GETPID -D_WASI_EMULATED_PROCESS_CLOCKS',
+      'CC_wasm32_wasip1' => @toolchain.cc,
+      'AR_wasm32_wasip1' => @toolchain.ar,
+      'CFLAGS_wasm32_wasip1' => "--sysroot=#{sysroot_path}",
+      'CARGO_TARGET_DIR' => (objdir_path / 'target').to_s
+    }
+    executor.system('cargo', 'build', '--release', '--locked', '--target', 'wasm32-wasip1',
+                    '--manifest-path', cargo_toml_path.to_s, env: env)
+    # The static library contains the standard library of Rust, as does
+    # libwasi_vfs.a of ruby.wasm, and both define rust_eh_personality, which
+    # wasm-ld rejects as a duplicate symbol. Rename it throughout the library,
+    # to a name of the same length so that no offset changes. It is not called
+    # anyway with panic=abort, the only strategy on WebAssembly.
+    library = (objdir_path / 'target/wasm32-wasip1/release/libcommonmarker.a').binread
+    library.gsub!('rust_eh_personality'.b, 'rust_eh_personalit_'.b)
+    (objdir_path / 'libcommonmarker.a').binwrite(library)
+    # The standard library of Rust also needs thread-specific data keys, which
+    # the libc of ruby.wasm lacks.
+    stubs_object_path = objdir_path / 'pthread_key_stubs.o'
+    executor.system(@toolchain.cc, '-O2', '-c', (Pathname(__dir__) / 'pthread_key_stubs.c').to_s,
+                    '-o', stubs_object_path.to_s)
+    executor.system(@toolchain.ar, 'rcs', (objdir_path / 'libpthread_key_stubs.a').to_s, stubs_object_path.to_s)
+    (objdir_path / 'rbwasm.metadata.json').write(JSON.dump(target: 'commonmarker/commonmarker'))
+    # ruby.wasm lists the archives in the directory unless the file exists.
+    Pathname(linklist(crossruby)).delete if Pathname(linklist(crossruby)).exist?
+    (objdir_path / 'Makefile').write(<<~MAKEFILE)
+      # Written by wasm/build_ruby.rb: cargo has built libcommonmarker.a already.
+      clean static install-rb:
+    MAKEFILE
+  end
+end
+RubyWasm::CrossRubyExtProduct.prepend(CommonmarkerExtension)
 
 # Some builds of Ruby, such as the precompiled ones of mise, point
 # PKG_CONFIG_PATH at the libraries they bundle for the host, such as libyaml,

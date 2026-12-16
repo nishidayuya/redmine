@@ -13,7 +13,6 @@
 
 WASM_SKIPPED_GEMS = %w[
   bootsnap
-  commonmarker
   mysql2
   pg
   sidekiq

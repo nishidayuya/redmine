@@ -48,8 +48,9 @@ seconds after that on a desktop computer, as does every later start (reloading
 
 ## Building
 
-Requirements: Ruby (the version of the Dev Container), Node.js and
-[wasi-vfs](https://github.com/kateinoigakukun/wasi-vfs) on the `PATH`. The
+Requirements: Ruby (the version of the Dev Container), Node.js,
+[wasi-vfs](https://github.com/kateinoigakukun/wasi-vfs) and Rust with its
+`wasm32-wasip1` target (`rustup target add wasm32-wasip1`) on the `PATH`. The
 `ruby` step downloads the WASI SDK and other tools from GitHub, Ruby from
 cache.ruby-lang.org, and libiconv from ftp.gnu.org: allow these hosts in the
 firewall of the Dev Container.
@@ -73,7 +74,10 @@ installs those with native extensions from source so that ruby.wasm can build
 them for WebAssembly, and leaves out the gems that cannot work in a browser.
 `wasm/build_ruby.rb` builds Nokogiri, with libxml2, libxslt and GNU libiconv,
 for WebAssembly; `wasm/wasi_compat.h` and `wasm/config.site` fill the gaps of
-WASI for them.
+WASI for them. It also builds commonmarker, written in Rust, into a static
+library with cargo, since rb_sys builds only shared libraries;
+`wasm/pthread_key_stubs.c` provides what the standard library of Rust needs
+from the libc.
 
 `ruby wasm/build.rb pack db` is enough after changing the Ruby code of
 Redmine; `ruby wasm/build.rb js` after changing `wasm/src`.
@@ -100,5 +104,3 @@ survive the reload there.
 - There is no network and there are no external commands: no email (it is
   disabled), no repositories, no LDAP, no thumbnails or PNG export with
   ImageMagick.
-- Markdown is not available, because the commonmarker gem is not built for
-  WebAssembly; the text formatting is Textile.

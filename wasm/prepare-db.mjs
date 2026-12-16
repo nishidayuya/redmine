@@ -48,8 +48,6 @@ await time("Load default data", () =>
   ruby(`
     Redmine::DefaultData::Loader.load(${JSON.stringify(lang)})
     Setting.default_language = ${JSON.stringify(lang)}
-    # commonmarker is not built for WebAssembly (see wasm/Gemfile).
-    Setting.text_formatting = "textile"
     # There are no external commands, such as those of the repositories.
     Setting.enabled_scm = []
     "ok"

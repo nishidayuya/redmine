@@ -65,7 +65,7 @@ try {
       await post("/wasm/app/login", { authenticity_token: await tokenOf("/wasm/app/login"), username: "admin", password: "admin" });
       await post("/wasm/app/my/password", { authenticity_token: await tokenOf("/wasm/app/my/password"), password: "admin", new_password: "redmine-wasm", new_password_confirmation: "redmine-wasm" });
       await post("/wasm/app/projects", { authenticity_token: await tokenOf("/wasm/app/projects/new"), "project[name]": "WebAssembly demo", "project[identifier]": "webassembly-demo", "project[enabled_module_names][]": "issue_tracking", "project[tracker_ids][]": "1" });
-      return post("/wasm/app/projects/webassembly-demo/issues", { authenticity_token: await tokenOf("/wasm/app/projects/webassembly-demo/issues/new"), "issue[tracker_id]": "1", "issue[subject]": "Test", "issue[description]": "**bold** <script>alert(1)</script>" });
+      return post("/wasm/app/projects/webassembly-demo/issues", { authenticity_token: await tokenOf("/wasm/app/projects/webassembly-demo/issues/new"), "issue[tracker_id]": "1", "issue[subject]": "Test", "issue[description]": "**bold** ~~del~~ <script>alert(1)</script>\n\n| a |\n|---|\n| 1 |" });
     }),
   );
 
@@ -118,9 +118,11 @@ try {
       PNG,
     ),
   );
-  const { signedIn, download, identical, files } = JSON.parse(result);
+  const { signedIn, description, download, identical, files } = JSON.parse(result);
+  // The default text formatting is Markdown, rendered by commonmarker.
+  const rendered = ["<strong>bold</strong>", "<del>del</del>", "<td>1</td>", "&lt;script&gt;"].every((html) => description?.includes(html));
   if (files === null) console.log(`[${browserName}] OPFS is not available: the attachment is not expected to survive the reload`);
-  failed = !(signedIn && (files === null || (download === 200 && identical)));
+  failed = !(signedIn && rendered && (files === null || (download === 200 && identical)));
   if (failed) {
     console.log(await page.evaluate(() => document.getElementById("output").textContent.split("\n").slice(-40).join("\n")));
   }

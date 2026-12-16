@@ -244,3 +244,65 @@ RUN mise use -g "node@${NODE_VERSION}" \
 # Gems are installed into the bind-mounted workspace (see BUNDLE_PATH in
 # docker-compose.yml), so make bin/ of the workspace reachable too.
 ENV PATH="/workspaces/redmine/bin:${PATH}"
+
+# Spinel (https://github.com/matz/spinel), the ahead-of-time compiler of Ruby,
+# and roundhouse (https://github.com/roundhouse-rb/roundhouse), which turns a
+# Rails application into plain Ruby that Spinel compiles, for the experiment of
+# building Redmine with Spinel.
+# - clang: roundhouse recommends it for "spin build", which compiles one large
+#   C file about twice as fast as gcc does. It does not replace "cc", so run
+#   "CC=clang spin build". It also generates roundhouse's bindings to Prism
+#   below, together with libclang-dev.
+# - libjemalloc-dev: the spin.toml that roundhouse writes names jemalloc as the
+#   allocator, and "spin build" fails without it.
+# - libsqlite3-dev, sqlite3: the compiled application links -lsqlite3 by
+#   default, and its README seeds the database with the sqlite3 command.
+# hadolint ignore=DL3008
+RUN sudo apt-get update \
+    && sudo env -- DEBIAN_FRONTEND=noninteractive \
+    apt-get -y install --no-install-recommends \
+    clang \
+    libclang-dev \
+    libjemalloc-dev \
+    libsqlite3-dev \
+    sqlite3 \
+    && sudo rm -rf /var/lib/apt/lists/*
+
+# Both are built from a commit of their default branches rather than from a
+# release: Spinel changes every day, and roundhouse's main is what its CI tests
+# against Spinel's master. roundhouse's release of 2026.9.18 is too old for
+# Spinel's master, which refuses the RBS it writes. Bump the two commits
+# together.
+#
+# "make deps" fetches the C sources of the prism and rbs gems from
+# rubygems.org. "spinel --version" says "unreleased", because the shallow fetch
+# brings no tags, followed by the commit.
+ARG SPINEL_COMMIT=bdd41929e3387e697435bb271e22d363f0249490
+RUN tmp_path="$(mktemp -d)" \
+    && git init -q "${tmp_path}" \
+    && git -C "${tmp_path}" fetch -q --depth 1 https://github.com/matz/spinel.git "${SPINEL_COMMIT}" \
+    && git -C "${tmp_path}" -c advice.detachedHead=false checkout -q FETCH_HEAD \
+    && make -C "${tmp_path}" deps \
+    && make -C "${tmp_path}" -j"$(nproc)" \
+    && sudo make -C "${tmp_path}" install \
+    && sudo rm -rf "${tmp_path}" \
+    && spinel --version
+
+# roundhouse ships a Linux binary only for its releases, so build it with the
+# Rust toolchain that its rust-toolchain.toml names. The toolchain is
+# installed into a temporary directory and removed in the same step, so that
+# Rust is left out of the image; settings.d.example/47-rust is the way to have
+# it.
+ARG ROUNDHOUSE_COMMIT=81bf8c53d3ef9f92c1949a2e77357331311513d1
+ARG ROUNDHOUSE_RUST_VERSION=1.98.1
+RUN tmp_path="$(mktemp -d)" \
+    && export CARGO_HOME="${tmp_path}/cargo" RUSTUP_HOME="${tmp_path}/rustup" \
+    && curl -fsSL --retry 3 --retry-all-errors https://sh.rustup.rs \
+    | sh -s -- -y -q --no-modify-path --profile minimal \
+    --default-toolchain "${ROUNDHOUSE_RUST_VERSION}" \
+    && "${CARGO_HOME}/bin/cargo" install --locked --root "${tmp_path}/roundhouse" \
+    --git https://github.com/roundhouse-rb/roundhouse.git --rev "${ROUNDHOUSE_COMMIT}" \
+    --bin roundhouse roundhouse \
+    && sudo install -m 755 "${tmp_path}/roundhouse/bin/roundhouse" /usr/local/bin/roundhouse \
+    && rm -rf "${tmp_path}" \
+    && roundhouse --version

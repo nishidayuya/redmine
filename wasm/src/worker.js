@@ -62,8 +62,10 @@ const boot = async () => {
   const handle = requestHandler(vm);
   return async (request) => {
     const response = await handle(request);
-    // Keep the files written by the request before answering it. The data in
-    // the database is kept already, so answer even if this fails.
+    // Keep what the request wrote before answering it. The database is opened
+    // with relaxedDurability, so that each query does not wait for IndexedDB,
+    // and PGlite#syncToFs does not wait either: wait for its file system.
+    await db.fs.syncToFs();
     try {
       await syncFiles(files);
     } catch (e) {

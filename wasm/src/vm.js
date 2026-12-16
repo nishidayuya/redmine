@@ -35,13 +35,16 @@ export const registerPGlite = (db) => {
 
 // Instantiates the Ruby VM from a compiled WebAssembly.Module and boots Redmine
 // with config/wasm/boot.rb. `onOutput` receives the lines of stdout and stderr.
-export const initRedmineVM = async (module, { env = {}, onOutput } = {}) => {
+// `files` is the contents (a Map) of /files, where Redmine keeps attachments
+// (see file_store.js).
+export const initRedmineVM = async (module, { env = {}, onOutput, files = new Map() } = {}) => {
   const output = (line) => onOutput?.(line);
   const fds = [
     new OpenFile(new File([])),
     ConsoleStdout.lineBuffered(output),
     ConsoleStdout.lineBuffered(output),
     new PreopenDirectory("/", new Map()),
+    new PreopenDirectory("/files", files),
   ];
   const wasi = new WASI(
     [],

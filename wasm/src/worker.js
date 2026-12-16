@@ -8,6 +8,7 @@
 
 import { PGlite } from "@electric-sql/pglite";
 import { initRedmineVM, registerPGlite, requestHandler } from "./vm.js";
+import { loadFiles, syncFiles } from "./file_store.js";
 
 const DATABASE_NAME = "redmine";
 const baseURL = new URL("./", self.location.href);
@@ -46,15 +47,30 @@ const boot = async () => {
     fetch(new URL("redmine.wasm", baseURL)),
   );
 
+  progress("Loading the files...");
+  const files = await loadFiles();
+
   progress("Booting Redmine...");
   const vm = await initRedmineVM(module, {
     env: { RAILS_RELATIVE_URL_ROOT: relativeURLRoot },
+    files,
     onOutput: (line) => {
       console.log(line);
       post({ type: "output", line });
     },
   });
-  return requestHandler(vm);
+  const handle = requestHandler(vm);
+  return async (request) => {
+    const response = await handle(request);
+    // Keep the files written by the request before answering it. The data in
+    // the database is kept already, so answer even if this fails.
+    try {
+      await syncFiles(files);
+    } catch (e) {
+      console.error("Failed to keep the files in OPFS:", e);
+    }
+    return response;
+  };
 };
 
 const ready = boot();

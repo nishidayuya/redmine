@@ -41,9 +41,9 @@ YAML
 
 CONFIGURATION_YML = <<~YAML
   wasm:
-    # Attachments are kept in the memory of the browser tab, and are lost when
-    # it is closed. See wasm/README.md.
-    attachments_storage_path: /tmp/files
+    # The browser keeps the files in its Origin Private File System, see
+    # wasm/src/file_store.js.
+    attachments_storage_path: /files
 YAML
 
 def run(*command, env: {}, chdir: ROOT_PATH)

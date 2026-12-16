@@ -37,6 +37,10 @@ seconds after that on a desktop computer, as does every later start (reloading
 - Active Record talks to PGlite through the `pglite` adapter of
   [wasmify-rails](https://github.com/palkan/wasmify-rails), with the changes in
   `config/wasm/pglite.rb`.
+- Attachments are kept in the Origin Private File System of the browser
+  (`src/file_store.js`): Redmine writes them to `/files`, an in-memory
+  directory of WASI, which the worker fills from OPFS on boot and writes back
+  to OPFS after each request.
 - On the first start, the database is loaded from `redmine-db.tar.gz`: a
   PGlite database migrated and with the default data loaded, which
   `prepare-db.mjs` makes by running the same `redmine.wasm` on Node.js.
@@ -77,8 +81,6 @@ Redmine; `ruby wasm/build.rb js` after changing `wasm/src`.
 
 - Each browser keeps its own Redmine, with its own data. Clearing the site data
   of the browser resets it.
-- Attachments are stored in memory, and are lost when the page is closed or
-  reloaded, although their records stay in the database.
 - There is no network and there are no external commands: no email (it is
   disabled), no repositories, no LDAP, no thumbnails or PNG export with
   ImageMagick.

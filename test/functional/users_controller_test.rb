@@ -457,7 +457,7 @@ class UsersControllerTest < Redmine::ControllerTest
 
     assert_select 'input[name=?]', 'user[login]'
     assert_select 'label[for=?]>span.required', 'user_password', 1
-    assert_select 'fieldset.tabular #password_fields + p > input[type=checkbox][name=?]', 'send_information'
+    assert_select 'div.splitcontentleft > p:has(> label > input[type=checkbox][name=send_information]) + p.mobile-hide'
   end
 
   def test_new_should_show_lastname_before_firstname_when_user_format_requires_it
@@ -676,7 +676,7 @@ class UsersControllerTest < Redmine::ControllerTest
     assert_select 'label[for=?]>span.required', 'user_password', 0
     assert_select 'input[type=password][name=?][autocomplete=new-password]', 'user[password]'
     assert_select 'input[type=password][name=?][autocomplete=new-password]', 'user[password_confirmation]'
-    assert_select 'fieldset.tabular #password_fields + p > input[type=checkbox][name=?]', 'send_information'
+    assert_select 'div.splitcontentleft > p:has(> label > input[type=checkbox][name=send_information]) + p.mobile-hide'
   end
 
   def test_edit_registered_user

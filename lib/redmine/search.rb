@@ -166,39 +166,23 @@ module Redmine
       end
 
       module ClassMethods
-        mattr_accessor :default_search_scopes
-
-        # Set the default search scope for a controller or specific actions
-        # Examples:
-        #   * search_scope :issues # => sets the search scope to :issues for the whole controller
-        #   * search_scope :issues, :only => :index
-        #   * search_scope :issues, :only => [:index, :show]
-        def default_search_scope(id, options = {})
-          if actions = options[:only]
-            actions = [] << actions unless actions.is_a?(Array)
-            actions.each {|a| default_search_scopes_for(controller_name.to_sym)[:actions][a.to_sym] = id.to_s}
-          else
-            default_search_scopes_for(controller_name.to_sym)[:default] = id.to_s
-          end
-        end
-
-        # Returns the default search scopes of the controller, registering empty
-        # ones on first access
-        def default_search_scopes_for(controller_name)
-          self.default_search_scopes ||= {}
-          default_search_scopes[controller_name] ||= {:default => nil, :actions => {}}
+        # Set the default search scope for a controller
+        # Example:
+        #   * default_search_scope :issues # => sets the search scope to :issues for the whole controller
+        #
+        # Called without arguments, returns the arguments it was declared with.
+        # They are kept in a class instance variable of each controller, in the
+        # shape that roundhouse expands for the Spinel build, so a controller
+        # declares its scope with one call.
+        def default_search_scope(*ids)
+          @default_search_scope = ids if ids.any?
+          @default_search_scope ||= []
         end
       end
 
-      def default_search_scopes
-        self.class.default_search_scopes_for(controller_name.to_sym)
-        self.class.default_search_scopes
-      end
-
-      # Returns the default search scope according to the current action
+      # Returns the default search scope of the controller
       def default_search_scope
-        @default_search_scope ||= default_search_scopes[controller_name.to_sym][:actions][action_name.to_sym] ||
-                                  default_search_scopes[controller_name.to_sym][:default]
+        @default_search_scope ||= self.class.default_search_scope.first&.to_s
       end
     end
   end

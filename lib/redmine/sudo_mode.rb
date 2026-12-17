@@ -151,18 +151,13 @@ module Redmine
         session[:sudo_timestamp] = new_value
       end
 
-      # Before Filter which is used by the require_sudo_mode class method.
-      class SudoRequestFilter < Struct.new(:parameters, :request_methods)
-        def before(controller)
-          method_matches = request_methods.blank? || request_methods.include?(controller.request.request_method_symbol)
-          if controller.api_request?
-            true
-          elsif SudoMode.possible? && method_matches
-            controller.require_sudo_mode(*parameters)
-          else
-            true
-          end
-        end
+      # Before filter which the require_sudo_mode class method declares
+      def require_sudo_mode_for_request(parameters, request_methods)
+        method_matches = request_methods.blank? || request_methods.include?(request.request_method_symbol)
+        return true if api_request?
+        return true unless SudoMode.possible? && method_matches
+
+        require_sudo_mode(*parameters)
       end
 
       module ClassMethods
@@ -179,11 +174,14 @@ module Redmine
         # require_sudo_mode :update, :create, parameters: %w(role)
         # require_sudo_mode :destroy
         #
-        def require_sudo_mode(*args)
-          actions = args.dup
+        # The filter is declared with a block rather than with a filter
+        # object, so that roundhouse can expand this macro for the Spinel
+        # build.
+        def require_sudo_mode(*actions)
           options = actions.extract_options!
-          filter = SudoRequestFilter.new Array(options[:parameters]), Array(options[:only])
-          before_action filter, only: actions
+          before_action(only: actions) do
+            require_sudo_mode_for_request(Array(options[:parameters]), Array(options[:only]))
+          end
         end
       end
     end

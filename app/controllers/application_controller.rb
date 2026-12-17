@@ -35,6 +35,8 @@ class ApplicationController < ActionController::Base
   helper :avatars
   helper :icons
 
+  class_attribute :model_object
+
   layout 'base'
 
   def verify_authenticity_token
@@ -398,6 +400,16 @@ class ApplicationController < ActionController::Base
     render_404 unless @object.present?
 
     @project = @object.project
+  end
+
+  def find_model_object
+    model = self.class.model_object
+    if model
+      @object = model.find(params[:id])
+      self.instance_variable_set('@' + controller_name.singularize, @object) if @object
+    end
+  rescue ActiveRecord::RecordNotFound
+    render_404
   end
 
   # Find the issue whose id is the :id parameter

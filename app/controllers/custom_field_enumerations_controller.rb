@@ -19,7 +19,9 @@
 
 class CustomFieldEnumerationsController < ApplicationController
   layout 'admin'
-  self.main_menu = false
+  def self.main_menu
+    false
+  end
 
   before_action :require_admin
   before_action :find_custom_field

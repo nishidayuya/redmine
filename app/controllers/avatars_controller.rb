@@ -19,7 +19,10 @@
 
 class AvatarsController < ApplicationController
   layout :avatar_layout
-  self.main_menu = false
+  def self.main_menu
+    false
+  end
+
   menu_item :users
 
   before_action :find_avatar, :only => :show

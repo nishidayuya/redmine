@@ -19,8 +19,11 @@
 
 class SettingsController < ApplicationController
   layout 'admin'
-  self.main_menu = false
-  menu_item :plugins, :only => :plugin
+  def self.main_menu
+    false
+  end
+
+  menu_items_for_actions plugins: [:plugin]
 
   helper :queries
 

@@ -19,7 +19,9 @@
 
 class RolesController < ApplicationController
   layout 'admin'
-  self.main_menu = false
+  def self.main_menu
+    false
+  end
 
   before_action :require_admin, :except => [:index, :show]
   before_action :require_admin_or_api_request, :only => [:index, :show]

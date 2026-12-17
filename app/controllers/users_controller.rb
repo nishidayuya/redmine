@@ -19,7 +19,9 @@
 
 class UsersController < ApplicationController
   layout 'admin'
-  self.main_menu = false
+  def self.main_menu
+    false
+  end
 
   before_action :require_admin, :except => :show
   before_action lambda {find_user(false)}, :only => :show

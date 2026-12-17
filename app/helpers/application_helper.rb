@@ -632,7 +632,7 @@ module ApplicationHelper
                        :data => {:automcomplete_url => url},
                        :autocomplete => 'off')
     all = link_to(l(:label_project_all), projects_path(:jump => current_menu_item),
-                  :class => (@project.nil? && controller.class.main_menu ? 'selected' : nil))
+                  :class => (@project.nil? && controller.main_menu? ? 'selected' : nil))
     content =
       content_tag('div',
                   content_tag('div', sprite_icon('search', icon_only: true, size: 18) + q, :class => 'quick-search') +

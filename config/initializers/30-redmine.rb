@@ -82,10 +82,10 @@ Rails.application.config.to_prepare do
 
   # Use Redmine standard layouts and helpers for Doorkeeper OAuth2 screens
   Doorkeeper::ApplicationsController.layout "admin"
-  Doorkeeper::ApplicationsController.main_menu = false
+  Doorkeeper::ApplicationsController.define_singleton_method(:main_menu) {false}
   Doorkeeper::AuthorizationsController.layout "base"
   Doorkeeper::AuthorizedApplicationsController.layout "base"
-  Doorkeeper::AuthorizedApplicationsController.main_menu = false
+  Doorkeeper::AuthorizedApplicationsController.define_singleton_method(:main_menu) {false}
 
   default_paths = []
   default_paths << Rails.root.join("app/assets/javascripts")

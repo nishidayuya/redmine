@@ -19,11 +19,11 @@
 
 class AdminController < ApplicationController
   layout 'admin'
-  self.main_menu = false
-  menu_item :projects, :only => :projects
-  menu_item :plugins, :only => :plugins
-  menu_item :webhooks, :only => :webhooks
-  menu_item :info, :only => :info
+  def self.main_menu
+    false
+  end
+
+  menu_items_for_actions projects: [:projects], plugins: [:plugins], webhooks: [:webhooks], info: [:info]
 
   before_action :require_admin
 

@@ -19,7 +19,10 @@
 
 class WorkflowsController < ApplicationController
   layout 'admin'
-  self.main_menu = false
+  def self.main_menu
+    false
+  end
+
   before_action :find_trackers_roles_and_statuses_for_edit, only: [:edit, :update, :permissions, :update_permissions]
 
   before_action :require_admin

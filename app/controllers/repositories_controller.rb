@@ -25,7 +25,7 @@ class InvalidRevisionParam < StandardError; end
 
 class RepositoriesController < ApplicationController
   menu_item :repository
-  menu_item :settings, :only => [:new, :create, :edit, :update, :destroy, :committers]
+  menu_items_for_actions settings: [:new, :create, :edit, :update, :destroy, :committers]
   default_search_scope :changesets
 
   before_action :find_project_by_project_id, :only => [:new, :create]

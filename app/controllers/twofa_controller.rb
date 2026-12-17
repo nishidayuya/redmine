@@ -20,7 +20,9 @@
 class TwofaController < ApplicationController
   include TwofaHelper
 
-  self.main_menu = false
+  def self.main_menu
+    false
+  end
 
   before_action :require_login
   before_action :require_admin, only: :admin_deactivate

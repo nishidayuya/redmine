@@ -19,8 +19,7 @@
 
 class ProjectsController < ApplicationController
   menu_item :overview
-  menu_item :settings, :only => :settings
-  menu_item :projects, :only => [:index, :new, :copy, :create]
+  menu_items_for_actions settings: [:settings], projects: [:index, :new, :copy, :create]
 
   before_action :find_project,
                 :except => [:index, :autocomplete, :list, :new, :create, :copy, :bulk_destroy]

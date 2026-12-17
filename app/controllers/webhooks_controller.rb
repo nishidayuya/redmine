@@ -18,7 +18,9 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 class WebhooksController < ApplicationController
-  self.main_menu = false
+  def self.main_menu
+    false
+  end
 
   before_action :require_login
   before_action :check_enabled_or_admin, only: [:edit, :update, :destroy]

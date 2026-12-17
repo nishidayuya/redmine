@@ -25,49 +25,63 @@ module Redmine
 
     module MenuController
       def self.included(base)
-        base.class_attribute :main_menu
-        base.main_menu = true
-
         base.extend(ClassMethods)
       end
 
+      # The declarations of this module are kept in class instance variables
+      # or class methods of each controller, in the shapes that roundhouse
+      # expands for the Spinel build. A controller declares each of them with
+      # one call.
       module ClassMethods
-        mattr_accessor :menu_items
+        # Whether the controller is a part of the application menu. A controller
+        # that is not overrides this class method to return false.
+        def main_menu
+          true
+        end
 
-        # Set the menu item name for a controller or specific actions
-        # Examples:
+        # Set the default menu item name for a controller
+        # Example:
         #   * menu_item :tickets # => sets the menu name to :tickets for the whole controller
-        #   * menu_item :tickets, :only => :list # => sets the menu name to :tickets for the 'list' action only
-        #   * menu_item :tickets, :only => [:list, :show] # => sets the menu name to :tickets for 2 actions only
         #
         # The default menu item name for a controller is controller_name by default
         # Eg. the default menu item name for ProjectsController is :projects
-        def menu_item(id, options = {})
-          if actions = options[:only]
-            actions = [] << actions unless actions.is_a?(Array)
-            actions.each {|a| menu_items_for(controller_name.to_sym)[:actions][a.to_sym] = id}
-          else
-            menu_items_for(controller_name.to_sym)[:default] = id
-          end
+        #
+        # Called without arguments, returns the arguments it was declared with.
+        def menu_item(*ids)
+          @menu_item = ids if ids.any?
+          @menu_item ||= []
         end
 
-        # Returns the menu items of the controller, registering the default ones
-        # on first access
-        def menu_items_for(controller_name)
-          self.menu_items ||= {}
-          menu_items[controller_name] ||= {:default => controller_name, :actions => {}}
+        # Set the menu item names for specific actions
+        # Example:
+        #   * menu_items_for_actions tickets: [:list, :show] # => sets the menu name to :tickets for 2 actions only
+        #
+        # Called without arguments, returns the arguments it was declared with.
+        def menu_items_for_actions(*items)
+          @menu_items_for_actions = items if items.any?
+          @menu_items_for_actions ||= []
         end
       end
 
+      def main_menu?
+        self.class.main_menu
+      end
+
       def menu_items
-        self.class.menu_items_for(controller_name.to_sym)
-        self.class.menu_items
+        actions = {}
+        self.class.menu_items_for_actions.each do |items|
+          items.each do |id, action_names|
+            action_names.each {|a| actions[a.to_sym] = id}
+          end
+        end
+        default = self.class.menu_item.first || controller_name.to_sym
+        {controller_name.to_sym => {:default => default, :actions => actions}}
       end
 
       def current_menu(project)
         if project && !project.new_record?
           :project_menu
-        elsif self.class.main_menu
+        elsif main_menu?
           :application_menu
         end
       end

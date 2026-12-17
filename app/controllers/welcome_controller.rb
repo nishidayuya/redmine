@@ -18,7 +18,9 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 class WelcomeController < ApplicationController
-  self.main_menu = false
+  def self.main_menu
+    false
+  end
 
   skip_before_action :check_if_login_required, only: [:robots]
 

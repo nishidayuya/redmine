@@ -19,7 +19,10 @@
 
 class AuthSourcesController < ApplicationController
   layout 'admin'
-  self.main_menu = false
+  def self.main_menu
+    false
+  end
+
   menu_item :ldap_authentication
 
   before_action :require_admin

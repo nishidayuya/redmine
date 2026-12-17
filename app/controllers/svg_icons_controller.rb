@@ -18,7 +18,9 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 class SvgIconsController < ApplicationController
-  self.main_menu = false
+  def self.main_menu
+    false
+  end
 
   def index
     @icons_mapping = YAML.load_file(Rails.root.join('config/icon_source.yml'))

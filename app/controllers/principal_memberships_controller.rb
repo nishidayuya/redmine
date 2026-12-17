@@ -19,7 +19,9 @@
 
 class PrincipalMembershipsController < ApplicationController
   layout 'admin'
-  self.main_menu = false
+  def self.main_menu
+    false
+  end
 
   helper :members
 

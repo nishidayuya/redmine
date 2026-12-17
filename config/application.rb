@@ -59,7 +59,10 @@ module RedmineApp
     config.i18n.enforce_available_locales = true
     config.i18n.fallbacks = true
     config.i18n.default_locale = 'en'
-    config.i18n.available_locales = Dir[Rails.root / 'config' / 'locales' / '*.yml'].map { |f| File.basename(f, '.yml').to_sym }
+    # Listed literally, not globbed from config/locales at boot, so that
+    # roundhouse can resolve translations at compile time. roundhouse reads
+    # this setting line by line, so the list must stay on one line.
+    config.i18n.available_locales = %i[ar az bg bs ca cs da de el en-GB en es-PA es et eu fa fi fr gl he hr hu id it ja ko lt lv mk mn nl no pl pt-BR pt ro ru sk sl sq sr-YU sr sv ta-IN th tr uk vi zh-TW zh] # rubocop:disable Layout/LineLength, Style/SymbolArray
 
     # Configure the default encoding used in templates for Ruby 1.9.
     config.encoding = "utf-8"

@@ -18,8 +18,6 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 class DocumentsController < ApplicationController
-  self.model_object = Document
-
   default_search_scope :documents
   before_action :find_project_by_project_id, :only => [:index, :new, :create]
   before_action :find_model_object, :except => [:index, :new, :create]
@@ -145,5 +143,17 @@ class DocumentsController < ApplicationController
       Mailer.deliver_attachments_added(attachments[:files])
     end
     redirect_to document_path(@document)
+  end
+
+  private
+
+  # Finds the object of the :id parameter. Each controller defines this
+  # instead of naming the model in the model_object class attribute, so that
+  # roundhouse can type the found object for the Spinel build.
+  def find_model_object
+    @document = Document.find(params[:id])
+    @object = @document
+  rescue ActiveRecord::RecordNotFound
+    render_404
   end
 end

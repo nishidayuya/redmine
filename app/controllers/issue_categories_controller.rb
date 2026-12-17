@@ -18,8 +18,6 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 class IssueCategoriesController < ApplicationController
-  self.model_object = IssueCategory
-
   menu_item :settings
   before_action :find_model_object, :except => [:index, :new, :create]
   before_action :find_project_from_association, :except => [:index, :new, :create]
@@ -119,10 +117,14 @@ class IssueCategoriesController < ApplicationController
     redirect_to settings_project_path(@project, :tab => 'categories')
   end
 
-  # Wrap ApplicationController's find_model_object method to set
-  # @category instead of just @issue_category
+  # Finds the object of the :id parameter. Each controller defines this
+  # instead of naming the model in the model_object class attribute, so that
+  # roundhouse can type the found object for the Spinel build.
   def find_model_object
-    super
-    @category = @object
+    @category = IssueCategory.find(params[:id])
+    @issue_category = @category
+    @object = @category
+  rescue ActiveRecord::RecordNotFound
+    render_404
   end
 end

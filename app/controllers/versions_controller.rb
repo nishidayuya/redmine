@@ -18,8 +18,6 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 class VersionsController < ApplicationController
-  self.model_object = Version
-
   menu_item :roadmap
   before_action :find_model_object, :except => [:index, :new, :create, :close_completed]
   before_action :find_project_from_association, :except => [:index, :new, :create, :close_completed]
@@ -179,6 +177,16 @@ class VersionsController < ApplicationController
   end
 
   private
+
+  # Finds the object of the :id parameter. Each controller defines this
+  # instead of naming the model in the model_object class attribute, so that
+  # roundhouse can type the found object for the Spinel build.
+  def find_model_object
+    @version = Version.find(params[:id])
+    @object = @version
+  rescue ActiveRecord::RecordNotFound
+    render_404
+  end
 
   def retrieve_selected_tracker_ids(selectable_trackers, default_trackers=nil)
     if ids = params[:tracker_ids]

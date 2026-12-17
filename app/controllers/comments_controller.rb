@@ -18,8 +18,6 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 class CommentsController < ApplicationController
-  self.model_object = News
-
   default_search_scope :news
   before_action :find_model_object
   before_action :find_project_from_association
@@ -45,12 +43,15 @@ class CommentsController < ApplicationController
 
   private
 
-  # ApplicationController's find_model_object sets it based on the controller
-  # name so it needs to be overridden and set to @news instead
+  # Finds the object of the :id parameter. Each controller defines this
+  # instead of naming the model in the model_object class attribute, so that
+  # roundhouse can type the found object for the Spinel build.
   def find_model_object
-    super
-    @news = @object
+    @news = News.find(params[:id])
+    @object = @news
     @comment = nil
     @news
+  rescue ActiveRecord::RecordNotFound
+    render_404
   end
 end

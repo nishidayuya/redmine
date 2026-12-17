@@ -18,8 +18,6 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 class MembersController < ApplicationController
-  self.model_object = Member
-
   menu_item :overview
 
   before_action :find_model_object, :except => [:index, :new, :create, :autocomplete]
@@ -143,6 +141,16 @@ class MembersController < ApplicationController
   end
 
   private
+
+  # Finds the object of the :id parameter. Each controller defines this
+  # instead of naming the model in the model_object class attribute, so that
+  # roundhouse can type the found object for the Spinel build.
+  def find_model_object
+    @member = Member.find(params[:id])
+    @object = @member
+  rescue ActiveRecord::RecordNotFound
+    render_404
+  end
 
   def redirect_to_settings_in_projects
     redirect_to settings_project_path(@project, members_settings_url_params)

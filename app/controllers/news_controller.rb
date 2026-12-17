@@ -18,8 +18,6 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 class NewsController < ApplicationController
-  self.model_object = News
-
   default_search_scope :news
   before_action :find_model_object, :except => [:new, :create, :index]
   before_action :find_project_from_association, :except => [:new, :create, :index]
@@ -133,5 +131,17 @@ class NewsController < ApplicationController
       end
       format.api  {render_api_ok}
     end
+  end
+
+  private
+
+  # Finds the object of the :id parameter. Each controller defines this
+  # instead of naming the model in the model_object class attribute, so that
+  # roundhouse can type the found object for the Spinel build.
+  def find_model_object
+    @news = News.find(params[:id])
+    @object = @news
+  rescue ActiveRecord::RecordNotFound
+    render_404
   end
 end

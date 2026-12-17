@@ -166,7 +166,6 @@ module Redmine
       end
 
       module ClassMethods
-        @@default_search_scopes = Hash.new {|hash, key| hash[key] = {:default => nil, :actions => {}}}
         mattr_accessor :default_search_scopes
 
         # Set the default search scope for a controller or specific actions
@@ -177,14 +176,22 @@ module Redmine
         def default_search_scope(id, options = {})
           if actions = options[:only]
             actions = [] << actions unless actions.is_a?(Array)
-            actions.each {|a| default_search_scopes[controller_name.to_sym][:actions][a.to_sym] = id.to_s}
+            actions.each {|a| default_search_scopes_for(controller_name.to_sym)[:actions][a.to_sym] = id.to_s}
           else
-            default_search_scopes[controller_name.to_sym][:default] = id.to_s
+            default_search_scopes_for(controller_name.to_sym)[:default] = id.to_s
           end
+        end
+
+        # Returns the default search scopes of the controller, registering empty
+        # ones on first access
+        def default_search_scopes_for(controller_name)
+          self.default_search_scopes ||= {}
+          default_search_scopes[controller_name] ||= {:default => nil, :actions => {}}
         end
       end
 
       def default_search_scopes
+        self.class.default_search_scopes_for(controller_name.to_sym)
         self.class.default_search_scopes
       end
 

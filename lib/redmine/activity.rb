@@ -24,7 +24,7 @@ module Redmine
     @@available_event_types = []
     @@default_event_types = []
     @@plugins_event_classes = {}
-    @@providers = Hash.new {|h, k| h[k]=[]}
+    @@providers = {}
 
     class << self
       def map(&)
@@ -46,7 +46,7 @@ module Redmine
             @@plugins_event_classes[provider] = options[:plugin].to_s
           end
         end
-        @@providers[event_type] += providers
+        @@providers[event_type] = (@@providers[event_type] || []) + providers
       end
 
       def delete(event_type)

@@ -110,7 +110,7 @@ module Redmine
       private
 
       def constantized_providers(event_type)
-        Redmine::Activity.providers[event_type].map(&:constantize)
+        (Redmine::Activity.providers[event_type] || []).map(&:constantize)
       end
     end
   end

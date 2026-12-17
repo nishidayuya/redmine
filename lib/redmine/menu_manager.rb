@@ -32,7 +32,6 @@ module Redmine
       end
 
       module ClassMethods
-        @@menu_items = Hash.new {|hash, key| hash[key] = {:default => key, :actions => {}}}
         mattr_accessor :menu_items
 
         # Set the menu item name for a controller or specific actions
@@ -46,14 +45,22 @@ module Redmine
         def menu_item(id, options = {})
           if actions = options[:only]
             actions = [] << actions unless actions.is_a?(Array)
-            actions.each {|a| menu_items[controller_name.to_sym][:actions][a.to_sym] = id}
+            actions.each {|a| menu_items_for(controller_name.to_sym)[:actions][a.to_sym] = id}
           else
-            menu_items[controller_name.to_sym][:default] = id
+            menu_items_for(controller_name.to_sym)[:default] = id
           end
+        end
+
+        # Returns the menu items of the controller, registering the default ones
+        # on first access
+        def menu_items_for(controller_name)
+          self.menu_items ||= {}
+          menu_items[controller_name] ||= {:default => controller_name, :actions => {}}
         end
       end
 
       def menu_items
+        self.class.menu_items_for(controller_name.to_sym)
         self.class.menu_items
       end
 

@@ -44,6 +44,12 @@
   <p><%= f.check_box :generate_password %></p>
   <p><%= f.check_box :must_change_passwd %></p>
   </div>
+  <% if email_delivery_enabled? && (@user.new_record? || (@user.active? && @user != User.current)) -%>
+  <p>
+    <%= label_tag 'send_information', l(:label_send_information) %>
+    <%= check_box_tag 'send_information', 1, params[:send_information] %>
+  </p>
+  <% end -%>
   <% if Setting.twofa? && !@user.new_record? -%>
   <p>
     <label><%=l :setting_twofa -%></label>

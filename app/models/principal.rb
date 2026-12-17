@@ -18,7 +18,7 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 class Principal < ApplicationRecord
-  self.table_name = "#{table_name_prefix}users#{table_name_suffix}"
+  self.table_name = "users"
 
   # Account statuses
   STATUS_ANONYMOUS  = 0

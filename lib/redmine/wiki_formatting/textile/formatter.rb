@@ -70,9 +70,17 @@ module Redmine
       class Filter < RedCloth3
         include Redmine::WikiFormatting::LinksHelper
 
-        alias :inline_auto_link :auto_link!
-        alias :inline_auto_mailto :auto_mailto!
-        alias :inline_restore_redmine_links :restore_redmine_links
+        def inline_auto_link(text)
+          auto_link!(text)
+        end
+
+        def inline_auto_mailto(text)
+          auto_mailto!(text)
+        end
+
+        def inline_restore_redmine_links(text)
+          restore_redmine_links(text)
+        end
 
         # auto_link rule after textile rules so that it doesn't break !image_url! tags
         RULES = [:textile, :block_markdown_rule, :inline_auto_link, :inline_auto_mailto, :inline_restore_redmine_links]

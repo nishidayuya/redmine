@@ -188,7 +188,6 @@ class User < Principal
     end
   end
 
-  alias :base_reload :reload
   def reload(*)
     @name = nil
     @roles = nil
@@ -200,7 +199,7 @@ class User < Principal
     @builtin_role = nil
     @visible_project_ids = nil
     @managed_roles = nil
-    base_reload(*)
+    super
   end
 
   def mail

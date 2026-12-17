@@ -29,14 +29,11 @@ class ApplicationController < ActionController::Base
   include RoutesHelper
   include AvatarsHelper
   include IconsHelper
+  include AcceptAuth
 
   helper :routes
   helper :avatars
   helper :icons
-
-  class_attribute :accept_api_auth_actions
-  class_attribute :accept_atom_auth_actions
-  class_attribute :model_object
 
   layout 'base'
 
@@ -403,16 +400,6 @@ class ApplicationController < ActionController::Base
     @project = @object.project
   end
 
-  def find_model_object
-    model = self.class.model_object
-    if model
-      @object = model.find(params[:id])
-      self.instance_variable_set('@' + controller_name.singularize, @object) if @object
-    end
-  rescue ActiveRecord::RecordNotFound
-    render_404
-  end
-
   # Find the issue whose id is the :id parameter
   # Raises a Unauthorized exception if the issue is not visible
   def find_issue
@@ -681,30 +668,6 @@ class ApplicationController < ActionController::Base
     @title = options[:title] || Setting.app_title
     render :template => "common/feed", :formats => [:atom], :layout => false,
            :content_type => 'application/atom+xml'
-  end
-
-  def self.accept_atom_auth(*actions)
-    if actions.any?
-      self.accept_atom_auth_actions = actions
-    else
-      self.accept_atom_auth_actions || []
-    end
-  end
-
-  def accept_atom_auth?(action=action_name)
-    self.class.accept_atom_auth.include?(action.to_sym)
-  end
-
-  def self.accept_api_auth(*actions)
-    if actions.any?
-      self.accept_api_auth_actions = actions
-    else
-      self.accept_api_auth_actions || []
-    end
-  end
-
-  def accept_api_auth?(action=action_name)
-    self.class.accept_api_auth.include?(action.to_sym)
   end
 
   # Returns the number of objects that should be displayed

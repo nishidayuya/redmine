@@ -1,0 +1,8 @@
+<% if email_delivery_enabled? && (@user.new_record? || (@user.active? && @user != User.current)) -%>
+<p data-responsive-slot-target="content">
+  <label>
+    <%= check_box_tag 'send_information', 1, params[:send_information] %>
+    <%= l(:label_send_information) %>
+  </label>
+</p>
+<% end -%>

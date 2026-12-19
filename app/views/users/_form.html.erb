@@ -60,6 +60,9 @@
   </p>
   <% end -%>
 </fieldset>
+<div data-responsive-slot-target="desktopSlot">
+  <%= render partial: 'users/send_information' %>
+</div>
 <p class="mobile-hide">
   <% if @user.new_record? %>
     <%= submit_tag l(:button_create) %>

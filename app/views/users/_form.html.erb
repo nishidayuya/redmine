@@ -60,9 +60,7 @@
   </p>
   <% end -%>
 </fieldset>
-<% if email_delivery_enabled? && (@user.new_record? || (@user.active? && @user != User.current)) -%>
-<p><label><%= check_box_tag 'send_information', 1, params[:send_information] %> <%= l(:label_send_information) %></label></p>
-<% end -%>
+<%= render :partial => 'users/send_information', :locals => {:css_class => 'mobile-hide', :id => 'send_information'} %>
 <p class="mobile-hide">
   <% if @user.new_record? %>
     <%= submit_tag l(:button_create) %>

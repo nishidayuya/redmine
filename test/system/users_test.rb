@@ -48,12 +48,12 @@ class UsersTest < ApplicationSystemTestCase
     ActionMailer::Base.deliveries.clear
     assert_difference 'User.count' do
       within('form#new_user') do
-        fill_in 'Login', :with => 'johnpaul'
-        fill_in 'First name', :with => 'John'
-        fill_in 'Last name', :with => 'Paul'
-        fill_in 'Email', :with => 'john@example.net'
-        fill_in 'Password', :with => 'password'
-        fill_in 'Confirmation', :with => 'password'
+        fill_in 'Login', with: 'johnpaul'
+        fill_in 'First name', with: 'John'
+        fill_in 'Last name', with: 'Paul'
+        fill_in 'Email', with: 'john@example.net'
+        fill_in 'Password', with: 'password'
+        fill_in 'Confirmation', with: 'password'
         find('input[name=commit]').click
       end
       assert_text /User johnpaul created./

@@ -2,10 +2,10 @@
 <p class="<%= css_class %>">
   <label>
     <%= check_box_tag 'send_information', 1, params[:send_information],
-                      :id => id,
-                      :data => {:checkbox_sync_target => 'checkbox',
-                                :checkbox_sync_group => 'send_information',
-                                :action => 'checkbox-sync#sync'} %>
+                      id:,
+                      data: {checkbox_sync_target: 'checkbox',
+                             checkbox_sync_group: 'send_information',
+                             action: 'checkbox-sync#sync'} %>
     <%= l(:label_send_information) %>
   </label>
 </p>

@@ -693,7 +693,7 @@ class UsersControllerTest < Redmine::ControllerTest
   end
 
   def test_edit_current_user_should_not_show_send_information
-    get :edit, :params => {:id => 1}
+    get :edit, params: {id: 1}
     assert_response :success
     assert_select 'input[name=?]', 'send_information', 0
   end

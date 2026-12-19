@@ -60,7 +60,7 @@
   </p>
   <% end -%>
 </fieldset>
-<%= render :partial => 'users/send_information', :locals => {:css_class => 'mobile-hide', :id => 'send_information'} %>
+<%= render partial: 'users/send_information', locals: {css_class: 'mobile-hide', id: 'send_information'} %>
 <p class="mobile-hide">
   <% if @user.new_record? %>
     <%= submit_tag l(:button_create) %>

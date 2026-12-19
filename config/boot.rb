@@ -18,5 +18,9 @@ ENV['RACK_QUERY_PARSER_PARAMS_LIMIT'] ||= '65536'
 
 ENV['BUNDLE_GEMFILE'] ||= File.expand_path('../Gemfile', __dir__)
 
+# On ruby.wasm (see config/wasm/boot.rb), the gems are set up when the module is
+# built, and Bootsnap is not available.
+return if RUBY_PLATFORM.include?('wasm')
+
 require 'bundler/setup' # Set up gems listed in the Gemfile.
 require 'bootsnap/setup' # Speed up boot time by caching expensive operations.

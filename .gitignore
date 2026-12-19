@@ -46,3 +46,11 @@
 
 /node_modules
 yarn-error.log
+
+# Redmine on WebAssembly, see wasm/README.md.
+/wasm/build/
+/wasm/rubies/
+/wasm/node_modules
+/public/wasm/*
+!/public/wasm/redmine.html
+/wasm/Gemfile.lock

@@ -1,0 +1,8 @@
+# Site defaults for the configure scripts of libxml2 and libxslt, which Nokogiri
+# builds for WebAssembly when wasm/build_ruby.rb builds ruby.wasm. WASI has no
+# sockets, so leave out the HTTP and FTP clients, which Nokogiri does not use,
+# and the compressed files, which it does not need.
+with_http=no
+with_ftp=no
+with_lzma=no
+with_zlib=no

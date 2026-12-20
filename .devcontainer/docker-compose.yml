@@ -71,6 +71,13 @@ services:
       - mysql
       - redis
       - mailpit
+    # For servers started by hand in "app", such as a second "bin/rails server".
+    # Exposed only, not published, like "web": a reverse proxy that routes by
+    # the exposed ports of a container, such as
+    # https://github.com/nishidayuya/docker-container-proxy-by-traefik, can
+    # reach them. Such a server has to listen on 0.0.0.0, not on localhost.
+    expose:
+      - "3000-4999"
 
   # Redmine itself, in the development environment, on http://web:3000.
   # Code changes are picked up without a restart; after a change to the gems,

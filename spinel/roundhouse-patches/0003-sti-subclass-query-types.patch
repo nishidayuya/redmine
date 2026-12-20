@@ -1,0 +1,409 @@
+From e931b85a0beae6de80be70da1f124aeea167f40b Mon Sep 17 00:00:00 2001
+From: "Yuya.Nishida." <yuya@j96.org>
+Date: Sun, 20 Dec 2026 03:42:05 +0900
+Subject: [PATCH] Type a query on an STI subclass as the subclass
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+A query rooted at an STI subclass reads only that subclass's rows
+(`lower::sti_scope`), and every target instantiates each row as its
+`type`'s class, so `User.find(id)` is a `User`. The analyzer typed it as
+the base model, though: the subclass is not a model, the call resolved to
+the signatures registered on the base, and those name the base. A method
+only the subclass defines then failed to dispatch. Redmine's
+`User < Principal` made `User.find(id).allowed_to?`, `User.active.each`
+and every use of `User.current` an error (374 in all).
+
+`dispatch_on` now answers such a call on the base and rebinds the base to
+the subclass, for Active Record's class-side query surface (the catalog's
+class methods, dynamic finders, `unscoped`, `default_scoped`) and for the
+base's queries rooted at `self`, and does the same for a call on a
+`Relation` over the subclass. A class method of the base whose query names
+the base's constant (`Principal.where(…).first`) still answers the base,
+as it does in Rails whoever calls it. To tell the two apart, the class
+methods and scopes whose query chains from an implicit or `self` receiver
+are recorded in the new `ClassInfo::self_rooted_queries`, beside
+`relation_derived`, which also holds the constant-rooted ones.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/analyze/body/mod.rs           |   5 +
+ src/analyze/body/send.rs          |  68 ++++++++++++++
+ src/analyze/fixpoint_check.rs     |   1 +
+ src/analyze/mod.rs                |  43 +++++++--
+ src/lower/model_to_library/mod.rs |   4 +
+ tests/sti_subclass_query_types.rs | 150 ++++++++++++++++++++++++++++++
+ 6 files changed, 261 insertions(+), 10 deletions(-)
+ create mode 100644 tests/sti_subclass_query_types.rs
+
+diff --git a/src/analyze/body/mod.rs b/src/analyze/body/mod.rs
+index e33f7091a..6728e4a18 100644
+--- a/src/analyze/body/mod.rs
++++ b/src/analyze/body/mod.rs
+@@ -373,6 +373,11 @@ pub struct ClassInfo {
+     /// the chain typed to nothing and `room_url(…)` rendered
+     /// `/rooms/#<Room:0x…>`.
+     pub relation_derived: crate::det::HashSet<Symbol>,
++    /// The part of `relation_derived` whose query is rooted at `self` — scopes, and class methods whose body tail
++    /// chains from an implicit or `self` receiver (`active.first`), not from the model's constant
++    /// (`Principal.where(…).first`). Rails runs them with the receiving class as `self`, so on an STI subclass they
++    /// answer the subclass's rows; a constant-rooted one answers the model it names whoever calls it.
++    pub self_rooted_queries: crate::det::HashSet<Symbol>,
+     /// Scopes whose body the seed classifier read as ending in a
+     /// MATERIALIZING terminal — `ordered.last(PAGE_SIZE)` — as opposed
+     /// to the ones it could not read at all. Both kinds may carry the
+diff --git a/src/analyze/body/send.rs b/src/analyze/body/send.rs
+index 736dac128..4fbbe2a9c 100644
+--- a/src/analyze/body/send.rs
++++ b/src/analyze/body/send.rs
+@@ -1748,6 +1748,50 @@ impl<'a> BodyTyper<'a> {
+         self.dispatch_on(recv_ty, method, block_ret, args, false)
+     }
+ 
++    /// The model whose table an STI subclass's rows live in: the nearest ancestor with a table, when that is an
++    /// Active Record model with Rails' `type` column. `None` for a class with a table of its own.
++    pub(super) fn sti_base(&self, sub: &ClassId) -> Option<ClassId> {
++        let info = self.classes().get(sub)?;
++        if info.table.is_some() {
++            return None;
++        }
++        let mut at = info.parent.clone()?;
++        for _ in 0..32 {
++            let class = self.classes().get(&at)?;
++            if class.table.is_some() {
++                let typed = class.active_record_model && class.attributes.fields.contains_key(&Symbol::from("type"));
++                return typed.then_some(at);
++            }
++            at = class.parent.clone()?;
++        }
++        None
++    }
++
++    /// Whether `method`, called on the STI subclass `sub` of `base`, answers `sub`'s rows where `base`'s signature
++    /// names `base`: Active Record's own class-side query surface, and `base`'s scopes and class methods whose query
++    /// is rooted at `self`, which Rails runs with the subclass as `self` (`lower::sti_scope` scopes them to its
++    /// `type`). Not a class method `sub` defines itself, nor another of `base`'s, whose body may name `base`
++    /// outright (`Principal.where(…).first` answers any principal, whoever calls it).
++    fn sti_subclass_answers(&self, base: &ClassId, sub: &ClassId, method: &Symbol) -> bool {
++        if self.classes().get(sub).is_some_and(|c| c.source_class_methods.contains(method)) {
++            return false;
++        }
++        let Some(base_info) = self.classes().get(base) else { return false };
++        if base_info.self_rooted_queries.contains(method) {
++            return true;
++        }
++        if base_info.source_class_methods.contains(method) {
++            return false;
++        }
++        method.as_str().starts_with("find_by_")
++            || matches!(method.as_str(), "unscoped" | "default_scoped")
++            || crate::catalog::AR_CATALOG.iter().any(|entry| {
++                entry.receiver == crate::catalog::ReceiverContext::Class
++                    && entry.return_kind.is_some()
++                    && entry.name == method.as_str()
++            })
++    }
++
+     // The class object and its instances are the same `Ty::Class`, so only the caller, which sees the receiver expression, can tell the side.
+     pub(super) fn dispatch_on(
+         &self,
+@@ -1757,6 +1801,30 @@ impl<'a> BodyTyper<'a> {
+         args: &[crate::expr::Expr],
+         instance_receiver: bool,
+     ) -> Ty {
++        // An STI subclass's query answers its own class (`User.find(id)` is a `User`, `User.active` a
++        // `Relation[User]`), where the signatures registered on the base model name the base: answered on the base,
++        // then rebound. Rails instantiates each row as its `type`'s class, and every target hydrates them so.
++        match recv_ty {
++            Some(Ty::Class { id: sub, .. }) if !instance_receiver => {
++                if let Some(base) = self.sti_base(sub)
++                    && self.sti_subclass_answers(&base, sub, method)
++                {
++                    let base_ty = Ty::Class { id: base.clone(), args: vec![].into() };
++                    return self
++                        .dispatch_on(Some(&base_ty), method, block_ret, args, false)
++                        .rebind_class(&base, sub);
++                }
++            }
++            Some(Ty::Relation { of: sub }) => {
++                if let Some(base) = self.sti_base(sub) {
++                    let base_ty = Ty::Relation { of: base.clone() };
++                    return self
++                        .dispatch_on(Some(&base_ty), method, block_ret, args, instance_receiver)
++                        .rebind_class(&base, sub);
++                }
++            }
++            _ => {}
++        }
+         if !instance_receiver
+             && (matches!(method.as_str(), "find_by" | "find_by!") || method.as_str().starts_with("find_by_"))
+             && let Some(Ty::Class { id, .. }) = recv_ty
+diff --git a/src/analyze/fixpoint_check.rs b/src/analyze/fixpoint_check.rs
+index a7a485923..364100c96 100644
+--- a/src/analyze/fixpoint_check.rs
++++ b/src/analyze/fixpoint_check.rs
+@@ -421,6 +421,7 @@ impl Analyzer {
+                 hash_of((
+                     names_hash(&ci.block_value_methods),
+                     names_hash(&ci.relation_derived),
++                    names_hash(&ci.self_rooted_queries),
+                     names_hash(&ci.materializing_scopes),
+                 )),
+             );
+diff --git a/src/analyze/mod.rs b/src/analyze/mod.rs
+index 59ed5af2a..b6533eeee 100644
+--- a/src/analyze/mod.rs
++++ b/src/analyze/mod.rs
+@@ -763,6 +763,7 @@ impl Analyzer {
+                 cls.class_methods.entry(scope.name.clone()).or_insert(seed);
+                 cls.source_class_methods.insert(scope.name.clone());
+                 cls.relation_derived.insert(scope.name.clone());
++                cls.self_rooted_queries.insert(scope.name.clone());
+                 if materializing.contains_key(&scope.name) {
+                     cls.materializing_scopes.insert(scope.name.clone());
+                 }
+@@ -6174,11 +6175,11 @@ impl Analyzer {
+                     &method.name,
+                     Ty::Relation { of: class_id.clone() },
+                 );
+-                self.classes
+-                    .entry(class_id.clone())
+-                    .or_default()
+-                    .relation_derived
+-                    .insert(method.name.clone());
++                let cls = self.classes.entry(class_id.clone()).or_default();
++                cls.relation_derived.insert(method.name.clone());
++                if body_tail_rooted_at_self(&method.body) {
++                    cls.self_rooted_queries.insert(method.name.clone());
++                }
+                 continue;
+             }
+             // …and the half that TERMINATES the chain rather than
+@@ -6198,11 +6199,11 @@ impl Analyzer {
+                         &method.name,
+                         instantiate_return_kind(kind, class_id),
+                     );
+-                    self.classes
+-                        .entry(class_id.clone())
+-                        .or_default()
+-                        .relation_derived
+-                        .insert(method.name.clone());
++                    let cls = self.classes.entry(class_id.clone()).or_default();
++                    cls.relation_derived.insert(method.name.clone());
++                    if body_tail_rooted_at_self(&method.body) {
++                        cls.self_rooted_queries.insert(method.name.clone());
++                    }
+                     continue;
+                 }
+             }
+@@ -8507,6 +8508,28 @@ fn body_tail_yields_relation(
+     })
+ }
+ 
++/// Whether every value tail of `body` is a call chain whose root receiver is implicit or `self` — not a constant —
++/// so that the query runs on whichever class received the call. Read beside [`body_tail_yields_relation`], which
++/// also accepts a root that names the model's own constant.
++pub(crate) fn body_tail_rooted_at_self(body: &Expr) -> bool {
++    value_tails(body).is_some_and(|tails| {
++        tails.iter().all(|tail| {
++            let mut e = *tail;
++            loop {
++                let ExprNode::Send { recv, .. } = &*e.node else { return false };
++                match recv {
++                    None => return true,
++                    Some(r) => match &*r.node {
++                        ExprNode::SelfRef => return true,
++                        ExprNode::Const { .. } => return false,
++                        _ => e = r,
++                    },
++                }
++            }
++        })
++    })
++}
++
+ fn tail_yields_relation(
+     tail: &Expr,
+     model_id: &ClassId,
+diff --git a/src/lower/model_to_library/mod.rs b/src/lower/model_to_library/mod.rs
+index 8e5918782..02df9437e 100644
+--- a/src/lower/model_to_library/mod.rs
++++ b/src/lower/model_to_library/mod.rs
+@@ -2821,6 +2821,7 @@ fn build_class_info_with_finder_inputs(
+                 .entry(scope.name.clone())
+                 .or_insert(crate::dialect::AccessorKind::Method);
+             info.relation_derived.insert(scope.name.clone());
++            info.self_rooted_queries.insert(scope.name.clone());
+         }
+         // Hand-written class methods whose body IS a query over this
+         // model. campfire's `class << self; def original;
+@@ -2846,6 +2847,9 @@ fn build_class_info_with_finder_inputs(
+                 .entry(method.name.clone())
+                 .or_insert(crate::dialect::AccessorKind::Method);
+             info.relation_derived.insert(method.name.clone());
++            if crate::analyze::body_tail_rooted_at_self(&method.body) {
++                info.self_rooted_queries.insert(method.name.clone());
++            }
+         }
+     }
+ 
+diff --git a/tests/sti_subclass_query_types.rs b/tests/sti_subclass_query_types.rs
+new file mode 100644
+index 000000000..d2d79c5e6
+--- /dev/null
++++ b/tests/sti_subclass_query_types.rs
+@@ -0,0 +1,150 @@
++//! A query on an STI subclass answers the subclass.
++//!
++//! Rails instantiates each row as its `type`'s class, and a query rooted
++//! at a subclass (`User.find(id)`, `User.where(...)`, `User.active`
++//! through the base's scope) reads only that subclass's rows
++//! (`lower::sti_scope`), so its records are the subclass's. The signatures
++//! registered on the base model name the base, though, so every such call
++//! typed as the base, and a method only the subclass defines failed to
++//! dispatch: Redmine's `User < Principal` made `User.find(id).allowed_to?`
++//! an error at every use.
++//!
++//! A class method of the base whose query names the base outright
++//! (`Principal.where(...).first`) still answers the base, as it does in
++//! Rails whoever calls it.
++
++use std::collections::HashMap;
++use std::path::PathBuf;
++
++use roundhouse::ingest::ingest_app_from_tree;
++
++const SCHEMA: &str = r#"ActiveRecord::Schema.define do
++  create_table "users", force: :cascade do |t|
++    t.string "type"
++    t.string "login"
++    t.integer "status", default: 1, null: false
++  end
++end
++"#;
++
++const PRINCIPAL: &str = r#"class Principal < ApplicationRecord
++  self.table_name = "users"
++
++  scope :active, lambda {where(:status => 1)}
++
++  def self.first_active
++    active.first
++  end
++
++  def self.named_root
++    Principal.where(:status => 1).first
++  end
++end
++"#;
++
++const USER: &str = r#"class User < Principal
++  def hello
++    login
++  end
++end
++"#;
++
++const ANONYMOUS_USER: &str = r#"class AnonymousUser < User
++  def anon
++    hello
++  end
++end
++"#;
++
++/// The errors `diagnose` reports for an action running `body`, and the
++/// analyzed app.
++fn analyzed(body: &str) -> (Vec<String>, roundhouse::App) {
++    let controller = format!(
++        "class UsersController < ApplicationController\n  def index\n    {body}\n  end\nend\n"
++    );
++    let mut all: Vec<(&str, &str)> = vec![
++        ("db/schema.rb", SCHEMA),
++        ("app/models/application_record.rb", "class ApplicationRecord < ActiveRecord::Base\nend\n"),
++        ("app/models/principal.rb", PRINCIPAL),
++        ("app/models/user.rb", USER),
++        ("app/models/anonymous_user.rb", ANONYMOUS_USER),
++        (
++            "app/controllers/application_controller.rb",
++            "class ApplicationController < ActionController::Base\nend\n",
++        ),
++        ("app/controllers/users_controller.rb", &controller),
++        ("app/views/users/index.html.erb", "<p><%= @value %></p>\n"),
++        ("config/routes.rb", "Rails.application.routes.draw do\n  resources :users\nend\n"),
++    ];
++    all.sort();
++    let tree: HashMap<PathBuf, Vec<u8>> = all
++        .into_iter()
++        .map(|(p, c)| (PathBuf::from(p), c.as_bytes().to_vec()))
++        .collect();
++    let mut app = ingest_app_from_tree(tree).expect("ingest");
++    let _ = roundhouse::session::analyze_and_lower(&mut app);
++    let errors = roundhouse::analyze::diagnose(&app)
++        .into_iter()
++        .filter(|d| d.severity == roundhouse::analyze::Severity::Error)
++        .map(|d| d.message)
++        .collect();
++    (errors, app)
++}
++
++fn errors_of(body: &str) -> Vec<String> {
++    analyzed(body).0
++}
++
++#[test]
++fn a_finder_on_the_subclass_answers_the_subclass() {
++    for body in [
++        "@value = User.find(1).hello",
++        "@value = User.find_by(:login => \"x\")&.hello",
++        "@value = User.where(:status => 1).first&.hello",
++        "@value = User.order(:id).last&.hello",
++    ] {
++        let errors = errors_of(body);
++        assert!(errors.is_empty(), "`{body}`:\n{errors:#?}");
++    }
++}
++
++#[test]
++fn a_base_scope_on_the_subclass_answers_the_subclass() {
++    for body in [
++        "@value = User.active.find(1).hello",
++        "@value = User.active.map(&:hello)",
++        "@value = User.active.order(:id).first&.hello",
++    ] {
++        let errors = errors_of(body);
++        assert!(errors.is_empty(), "`{body}`:\n{errors:#?}");
++    }
++}
++
++#[test]
++fn a_self_rooted_class_method_of_the_base_answers_the_subclass() {
++    let errors = errors_of("@value = User.first_active&.hello");
++    assert!(errors.is_empty(), "{errors:#?}");
++}
++
++#[test]
++fn a_subclass_of_a_subclass_answers_itself() {
++    let errors = errors_of("@value = AnonymousUser.find(2).anon");
++    assert!(errors.is_empty(), "{errors:#?}");
++}
++
++/// The base's own queries keep answering the base, and a class method that
++/// names the base outright answers the base on the subclass too: its rows
++/// may be any principal's.
++#[test]
++fn a_query_that_names_the_base_answers_the_base() {
++    let errors = errors_of("@value = Principal.find(1).hello");
++    assert!(
++        errors.iter().any(|e| e.contains("`hello`") && e.contains("Principal")),
++        "a base row is not known to be a User:\n{errors:#?}"
++    );
++    let errors = errors_of("@value = User.named_root&.hello");
++    assert!(
++        errors.iter().any(|e| e.contains("`hello`") && e.contains("Principal")),
++        "`Principal.where(...).first` answers any principal:\n{errors:#?}"
++    );
++}
+-- 
+2.51.1
+

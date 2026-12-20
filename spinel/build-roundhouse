@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Builds roundhouse with the patches in spinel/roundhouse-patches applied, and
+# prints the path of the built binary.
+#
+# The patches are used for the experiment of building Redmine with Spinel
+# only; they are not part of the Dev Container image, which installs
+# roundhouse as it is. spinel/bin/roundhouse runs the patched binary, so put
+# spinel/bin at the head of PATH to use it in place of the installed one:
+#
+#   export PATH="$PWD/spinel/bin:$PATH"
+#
+# roundhouse is checked out at ROUNDHOUSE_COMMIT, the commit the Dev Container
+# installs (.devcontainer/Dockerfile), and the patches are applied in order.
+# The build is cached under ${XDG_CACHE_HOME:-$HOME/.cache}/redmine-spinel,
+# keyed by the commit and the patches, so it runs again only when either
+# changes. Rust is installed there too, unless cargo is on PATH already.
+#
+# Building takes about 15 minutes. It needs clang and libclang-dev, which the
+# Dev Container has.
+
+set -euo pipefail
+
+ROUNDHOUSE_COMMIT=81bf8c53d3ef9f92c1949a2e77357331311513d1
+ROUNDHOUSE_RUST_VERSION=1.98.1
+
+spinel_path="$(cd "$(dirname "$0")" && pwd)"
+patches_path="${spinel_path}/roundhouse-patches"
+cache_path="${XDG_CACHE_HOME:-${HOME}/.cache}/redmine-spinel"
+
+key="$(
+  {
+    echo "${ROUNDHOUSE_COMMIT}"
+    cat "${patches_path}"/*.patch
+  } | sha256sum | cut -c1-16
+)"
+build_path="${cache_path}/roundhouse-${key}"
+binary_path="${build_path}/bin/roundhouse"
+
+if [ -x "${binary_path}" ]; then
+  echo "${binary_path}"
+  exit 0
+fi
+
+if ! command -v cargo > /dev/null; then
+  export CARGO_HOME="${cache_path}/cargo" RUSTUP_HOME="${cache_path}/rustup"
+  if [ ! -x "${CARGO_HOME}/bin/cargo" ]; then
+    curl -fsSL --retry 3 --retry-all-errors https://sh.rustup.rs \
+      | sh -s -- -y -q --no-modify-path --profile minimal \
+        --default-toolchain "${ROUNDHOUSE_RUST_VERSION}" >&2
+  fi
+  export PATH="${CARGO_HOME}/bin:${PATH}"
+fi
+
+source_path="${build_path}/src"
+rm -rf "${source_path}"
+mkdir -p "${source_path}"
+git -C "${source_path}" init -q
+git -C "${source_path}" fetch -q --depth 1 \
+  https://github.com/roundhouse-rb/roundhouse.git "${ROUNDHOUSE_COMMIT}"
+git -C "${source_path}" checkout -q FETCH_HEAD
+for patch_path in "${patches_path}"/*.patch; do
+  echo "Applying ${patch_path##*/}" >&2
+  git -C "${source_path}" apply "${patch_path}"
+done
+
+# Run in the source tree, so that rustup uses the toolchain its
+# rust-toolchain.toml names.
+(cd "${source_path}" && cargo build --locked --release --bin roundhouse --target-dir "${build_path}/target") >&2
+mkdir -p "${build_path}/bin"
+install -m 755 "${build_path}/target/release/roundhouse" "${binary_path}"
+rm -rf "${source_path}" "${build_path}/target"
+
+echo "${binary_path}"

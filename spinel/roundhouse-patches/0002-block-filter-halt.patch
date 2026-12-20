@@ -1,0 +1,116 @@
+From 70873ee69efa4808916726013d5402fe72ec5006 Mon Sep 17 00:00:00 2001
+From: "Yuya.Nishida." <yuya@j96.org>
+Date: Thu, 17 Dec 2026 21:30:51 +0900
+Subject: [PATCH] Halt after a block filter that responds through a method it
+ calls
+
+A Symbol-target filter's halt check follows the filter's receiverless
+calls into the controller's methods (`can_respond_within`), so a filter
+that delegates its response still halts the chain. A block-form filter's
+check read only the block's own statements (`can_respond`), so
+`before_action(only: :destroy) { ensure_can_administer }`, whose method
+answers `head :forbidden`, emitted no `return if performed?`, and the
+action ran after the response.
+
+A block filter's check now follows its calls the same way. `can_respond`
+had no other caller and is removed.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/lower/controller_to_library/mod.rs | 23 +++++++++------
+ tests/inlined_filter_halting.rs        | 41 ++++++++++++++++++++++++++
+ 2 files changed, 55 insertions(+), 9 deletions(-)
+
+diff --git a/src/lower/controller_to_library/mod.rs b/src/lower/controller_to_library/mod.rs
+index f76601d18..e5a2dfb65 100644
+--- a/src/lower/controller_to_library/mod.rs
++++ b/src/lower/controller_to_library/mod.rs
+@@ -2499,7 +2499,20 @@ fn build_filter_preamble(
+                     };
+                     let is_after = target.is_after();
+                     let is_prepend = target.is_prepend();
+-                    let halt_check = can_respond(&target.body);
++                    // Follows the block's receiverless calls into this
++                    // controller's methods, as a Symbol-target filter's
++                    // check does: a block that delegates its response
++                    // (`before_action(only: :destroy) { require_sudo }`)
++                    // still halts the chain.
++                    let halt_check = can_respond_within(
++                        &target.body,
++                        &|name, visit| {
++                            if let Some(a) = find_target(name) {
++                                visit(&a.body);
++                            }
++                        },
++                        &mut std::collections::BTreeSet::new(),
++                    );
+                     let stmt = PreambleStmt::Block {
+                         body: target.body,
+                         only: target.only,
+@@ -3018,14 +3031,6 @@ fn body_renders_partial(e: &Expr) -> bool {
+     found
+ }
+ 
+-/// Does this filter body contain a respond-capable call (render /
+-/// redirect_to / head / render_404)? Scopes the `return if performed?`
+-/// halting check to filters that need it — pure-assignment filters
+-/// (and every blog controller) add no dispatch noise.
+-fn can_respond(body: &Expr) -> bool {
+-    can_respond_within(body, &|_, _| {}, &mut std::collections::BTreeSet::new())
+-}
+-
+ /// Whether this body can render/redirect/head — DIRECTLY, or through a
+ /// method it calls that can.
+ ///
+diff --git a/tests/inlined_filter_halting.rs b/tests/inlined_filter_halting.rs
+index 2d318bcb8..9e4a29aa3 100644
+--- a/tests/inlined_filter_halting.rs
++++ b/tests/inlined_filter_halting.rs
+@@ -205,3 +205,44 @@ fn declined_inlining_keeps_the_filter_target_methods() {
+         "ensure_can_administer must survive:\n{out}"
+     );
+ }
++
++/// A block-form filter whose response comes from a method it calls —
++/// Redmine's `require_sudo_mode` macro expands to one per call. The
++/// check has to follow the call, as it does for a Symbol-target filter,
++/// or the action runs after the response.
++const BLOCK_DELEGATES: &str = r#"class RoomsController < ApplicationController
++  before_action(only: :destroy) { ensure_can_administer }
++
++  def show
++  end
++
++  def destroy
++    Room.find_by(id: params[:id]).destroy
++  end
++
++  private
++    def ensure_can_administer
++      head :forbidden
++    end
++end
++"#;
++
++#[test]
++fn a_block_filter_that_responds_through_a_call_halts_the_action() {
++    let out = emitted(&app(BLOCK_DELEGATES));
++    let dispatch = out
++        .split("def process_action")
++        .nth(1)
++        .expect("process_action")
++        .split("\n  end")
++        .next()
++        .unwrap()
++        .to_string();
++    let filter = dispatch.find("ensure_can_administer").expect(&format!("the block filter in the preamble:\n{dispatch}"));
++    let halt = dispatch[filter..]
++        .find("return if self.performed?")
++        .map(|i| filter + i)
++        .expect(&format!("the chain must halt after the block filter:\n{dispatch}"));
++    let action = dispatch.find("self.destroy").expect(&format!("the dispatch to destroy:\n{dispatch}"));
++    assert!(halt < action, "the halt has to come BEFORE the action:\n{dispatch}");
++}
+-- 
+2.51.1
+

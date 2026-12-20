@@ -1,0 +1,93 @@
+From 4a0cd4f1ae0bed5ce9ccc0ef723bd71b44fcb49f Mon Sep 17 00:00:00 2001
+From: "Yuya.Nishida." <yuya@j96.org>
+Date: Thu, 17 Dec 2026 18:34:11 +0900
+Subject: [PATCH] Keep `#{` in ERB template text as text
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+ERB text is never interpolated, but `PendingText::flush` wrote it
+through `ruby_string_literal`, which keeps a balanced `#{…}` as code for
+HAML/Slim text and leaves an unbalanced `#{` as it is. A template that
+shows Ruby source, such as a help page with a highlighted
+`puts "Hello #{@name}!"` whose `#{` and `}` are in separate `<span>`s,
+then compiled to a Ruby string that does not parse, and a balanced
+`#{@name}` in text was analyzed as code.
+
+ERB text now goes through `ruby_text_literal`, which escapes the `#` of
+`#{`, `#@` and `#$`.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/erb.rs | 41 ++++++++++++++++++++++++++++++++++++++++-
+ 1 file changed, 40 insertions(+), 1 deletion(-)
+
+diff --git a/src/erb.rs b/src/erb.rs
+index 6a33877c8..af625b723 100644
+--- a/src/erb.rs
++++ b/src/erb.rs
+@@ -138,7 +138,7 @@ impl PendingText {
+         let (e_start, e_end) = self.range.take().expect("non-empty pending has a range");
+         out.push_str("_buf = _buf + ");
+         let c_start = out.len();
+-        out.push_str(&ruby_string_literal(&self.text));
++        out.push_str(&ruby_text_literal(&self.text));
+         map.push(ErbSegment {
+             c_start: c_start as u32,
+             c_end: out.len() as u32,
+@@ -586,6 +586,29 @@ pub(crate) fn ruby_string_literal(s: &str) -> String {
+     out
+ }
+ 
++/// Double-quoted Ruby literal for ERB template text. Unlike HAML/Slim
++/// text, ERB text is never interpolated: a `#{`, `#@` or `#$` in it is
++/// shown as it is written (a highlighted Ruby example in a help page), so
++/// its `#` is escaped rather than left to start an interpolation.
++pub(crate) fn ruby_text_literal(s: &str) -> String {
++    let mut out = String::with_capacity(s.len() + 2);
++    out.push('"');
++    let mut chars = s.chars().peekable();
++    while let Some(c) = chars.next() {
++        match c {
++            '#' if matches!(chars.peek(), Some('{' | '@' | '$')) => out.push_str("\\#"),
++            '"' => out.push_str("\\\""),
++            '\\' => out.push_str("\\\\"),
++            '\n' => out.push_str("\\n"),
++            '\r' => out.push_str("\\r"),
++            '\t' => out.push_str("\\t"),
++            other => out.push(other),
++        }
++    }
++    out.push('"');
++    out
++}
++
+ /// Byte length of the `#{…}` at the start of `s` (brace-balanced, skipping
+ /// quoted strings), or `None` when it never closes.
+ fn interpolation_end(s: &str) -> Option<usize> {
+@@ -682,6 +705,22 @@ mod tests {
+         assert_eq!(ruby_string_literal("#{ \"x"), "\"#{ \\\"x\"");
+     }
+ 
++    #[test]
++    fn text_literal_never_interpolates() {
++        assert_eq!(ruby_text_literal("puts \"Hello #{@name}!\""), "\"puts \\\"Hello \\#{@name}!\\\"\"");
++        assert_eq!(ruby_text_literal("#@a #$b # c"), "\"\\#@a \\#$b # c\"");
++        // An unbalanced `#{` (split across HTML elements) is text as well.
++        assert_eq!(ruby_text_literal("<span>#{</span>"), "\"<span>\\#{</span>\"");
++    }
++
++    #[test]
++    fn template_text_keeps_interpolation_markers_as_text() {
++        let src = "<pre><span>#{</span>@name<span>}</span> #{@title}</pre>\n";
++        assert_eq!(static_text(src), src);
++        let compiled = compile_erb(src);
++        assert!(ruby_prism::parse(compiled.as_bytes()).errors().next().is_none(), "compiled template does not parse:\n{compiled}");
++    }
++
+     /// Translate a compiled offset and assert it lands on the template
+     /// offset where `needle` starts.
+     fn assert_maps_to(source: &str, compiled_needle: &str, template_needle: &str) {
+-- 
+2.51.1
+

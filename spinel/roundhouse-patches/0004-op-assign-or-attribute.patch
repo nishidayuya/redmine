@@ -1,0 +1,120 @@
+From 1b8f0176cc407c50b7caf32f6e2ad231b0ca413d Mon Sep 17 00:00:00 2001
+From: "Yuya.Nishida." <yuya@j96.org>
+Date: Sun, 20 Dec 2026 04:47:34 +0900
+Subject: [PATCH] Type `recv.attr ||= value` as the attribute or the value
+
+The analyzer typed every `||=` as its value, which the comment on the arm
+already called a naive desugar. For an attribute target the expression
+answers the attribute whenever it is set, so Redmine's
+`def self.current; CurrentUser.user ||= User.anonymous; end` typed as an
+`AnonymousUser` though it answers whichever user was stored, and the
+methods and the RBS read from it were the fallback's.
+
+An `||=` on an attribute now answers the reader's type without nil, joined
+with the value's, when the reader is typed.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/analyze/body/mod.rs         | 14 ++++++--
+ tests/op_assign_or_attribute.rs | 64 +++++++++++++++++++++++++++++++++
+ 2 files changed, 76 insertions(+), 2 deletions(-)
+ create mode 100644 tests/op_assign_or_attribute.rs
+
+diff --git a/src/analyze/body/mod.rs b/src/analyze/body/mod.rs
+index 6728e4a18..0db9835f9 100644
+--- a/src/analyze/body/mod.rs
++++ b/src/analyze/body/mod.rs
+@@ -5448,8 +5448,18 @@ impl<'a> BodyTyper<'a> {
+                         return peeled;
+                     }
+                 }
+-                if let LValue::Attr { recv, .. } = target {
+-                    self.analyze_receiver(recv, ctx);
++                if let LValue::Attr { recv, name } = target {
++                    let recv_ty = self.analyze_receiver(recv, ctx);
++                    // `recv.attr ||= value` answers the attribute whenever it is set, and `value` otherwise: the
++                    // reader's type without nil, joined with the value's. Redmine's
++                    // `CurrentUser.user ||= User.anonymous` is a `User`, not the `AnonymousUser` its fallback alone
++                    // would say.
++                    if matches!(op, crate::expr::OpAssignOp::OrOr) {
++                        let read = self.dispatch(Some(&recv_ty), name, None, &[]);
++                        if !read.mentions_unknown() && !matches!(read, Ty::Untyped) {
++                            return union_of(narrowing::remove_nil(&read), value_ty);
++                        }
++                    }
+                 }
+                 if let LValue::Index { recv, index } = target {
+                     self.analyze_receiver(recv, ctx);
+diff --git a/tests/op_assign_or_attribute.rs b/tests/op_assign_or_attribute.rs
+new file mode 100644
+index 000000000..2817c3429
+--- /dev/null
++++ b/tests/op_assign_or_attribute.rs
+@@ -0,0 +1,64 @@
++//! `recv.attr ||= value` answers the attribute whenever it is set.
++//!
++//! The analyzer typed every `||=` as its value, which is right for the
++//! fallback alone and wrong for the whole expression: Redmine's
++//! `def self.current; CurrentUser.user ||= User.anonymous; end` typed as
++//! an `AnonymousUser`, though it answers whichever user was stored.
++
++use std::collections::HashMap;
++use std::path::PathBuf;
++
++use roundhouse::ingest::ingest_app_from_tree;
++use roundhouse::ty::Ty;
++
++const CONTROLLER: &str = r#"class PeopleController < ApplicationController
++  def index
++    Current.person = Person.new
++    @value = (Current.person ||= Guest.new)
++  end
++end
++"#;
++
++fn app() -> roundhouse::App {
++    let mut all: Vec<(&str, &str)> = vec![
++        ("db/schema.rb", "ActiveRecord::Schema.define do\nend\n"),
++        ("app/models/application_record.rb", "class ApplicationRecord < ActiveRecord::Base\nend\n"),
++        ("app/models/current.rb", "class Current < ActiveSupport::CurrentAttributes\n  attribute :person\nend\n"),
++        ("app/models/person.rb", "class Person\n  def name\n    \"someone\"\n  end\nend\n"),
++        ("app/models/guest.rb", "class Guest < Person\nend\n"),
++        (
++            "app/controllers/application_controller.rb",
++            "class ApplicationController < ActionController::Base\nend\n",
++        ),
++        ("app/controllers/people_controller.rb", CONTROLLER),
++        ("app/views/people/index.html.erb", "<p><%= @value.name %></p>\n"),
++        ("config/routes.rb", "Rails.application.routes.draw do\n  resources :people\nend\n"),
++    ];
++    all.sort();
++    let tree: HashMap<PathBuf, Vec<u8>> = all
++        .into_iter()
++        .map(|(p, c)| (PathBuf::from(p), c.as_bytes().to_vec()))
++        .collect();
++    let mut app = ingest_app_from_tree(tree).expect("ingest");
++    let _ = roundhouse::session::analyze_and_lower(&mut app);
++    app
++}
++
++#[test]
++fn an_or_assign_to_an_attribute_answers_the_stored_value_or_the_fallback() {
++    let app = app();
++    // `@value = (...)` on line 3 (0-based); the ivar is what the expression typed.
++    let at = roundhouse::ide::type_at_position(
++        &app,
++        "app/controllers/people_controller.rb",
++        roundhouse::ide::Position { line: 3, character: 5 },
++    )
++    .expect("a node at @value");
++    let ty = at.ty.expect("typed");
++    let is_person = |t: &Ty| matches!(t, Ty::Class { id, .. } if id.0.as_str() == "Person");
++    let answers_person = match &ty {
++        Ty::Union { variants } => variants.iter().any(is_person),
++        other => is_person(other),
++    };
++    assert!(answers_person, "`Current.person ||= Guest.new` may be the stored Person, not only the Guest: {ty:?}");
++}
+-- 
+2.51.1
+

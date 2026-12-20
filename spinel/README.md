@@ -1,0 +1,38 @@
+# Building Redmine with Spinel (experiment)
+
+This directory holds what the experiment of building Redmine with
+[Spinel](https://github.com/matz/spinel) through
+[roundhouse](https://github.com/roundhouse-rb/roundhouse) needs beside
+Redmine's own code.
+
+## Patched roundhouse
+
+`roundhouse-patches/` holds fixes of roundhouse that the experiment needs.
+They are applied in the order of their names:
+
+1. `0001-erb-text-interpolation.patch`: keeps `#{` in ERB template text as
+   text.
+2. `0002-block-filter-halt.patch`: halts the filter chain after a block
+   filter that responds through a method it calls. Without it, the converted
+   app runs an action after `require_sudo_mode` has rendered the sudo form,
+   so the sudo mode must not be enabled.
+3. `0003-sti-subclass-query-types.patch`: types a query on an STI subclass
+   (`User.find`, `User.active`) as the subclass.
+4. `0004-op-assign-or-attribute.patch`: types `recv.attr ||= value` as the
+   attribute or the value.
+
+They are not part of the Dev Container image, which installs roundhouse as it
+is. To use the patched roundhouse, put `spinel/bin` at the head of `PATH`:
+
+```sh
+export PATH="$PWD/spinel/bin:$PATH"
+roundhouse check --continue .
+```
+
+`spinel/bin/roundhouse` builds roundhouse with the patches on its first run
+(about 15 minutes, with `spinel/build-roundhouse`), and runs the built binary.
+The build is cached under `${XDG_CACHE_HOME:-$HOME/.cache}/redmine-spinel`,
+keyed by the roundhouse commit and the patches, so it runs again only when
+either changes. roundhouse is checked out at the commit that
+`.devcontainer/Dockerfile` installs; keep `ROUNDHOUSE_COMMIT` in
+`build-roundhouse` in step with it.

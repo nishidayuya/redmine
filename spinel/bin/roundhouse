@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Runs roundhouse with the patches in spinel/roundhouse-patches applied,
+# building it first if needed (see spinel/build-roundhouse). Put spinel/bin at
+# the head of PATH to use it in place of the installed roundhouse:
+#
+#   export PATH="$PWD/spinel/bin:$PATH"
+
+set -euo pipefail
+
+binary_path="$("$(dirname "$0")/../build-roundhouse")"
+exec "${binary_path}" "$@"

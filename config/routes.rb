@@ -165,11 +165,9 @@ Rails.application.routes.draw do
       match 'bookmark', :via => [:delete, :post]
     end
 
-    shallow do
-      resources :memberships, :controller => 'members' do
-        collection do
-          get 'autocomplete'
-        end
+    resources :memberships, :controller => 'members', :shallow => true do
+      collection do
+        get 'autocomplete'
       end
     end
 
@@ -198,16 +196,12 @@ Rails.application.routes.draw do
       get 'report', :on => :collection
     end
     resources :queries, :only => [:new, :create]
-    shallow do
-      resources :issue_categories
-    end
+    resources :issue_categories, :shallow => true
     resources :documents, :except => [:show, :edit, :update, :destroy]
     resources :boards
-    shallow do
-      resources :repositories, :except => [:index, :show] do
-        member do
-          match 'committers', :via => [:get, :post]
-        end
+    resources :repositories, :except => [:index, :show], :shallow => true do
+      member do
+        match 'committers', :via => [:get, :post]
       end
     end
 
@@ -246,9 +240,7 @@ Rails.application.routes.draw do
       match 'bulk_update', :via => [:post, :patch]
     end
     resources :time_entries, :controller => 'timelog', :only => [:new, :create]
-    shallow do
-      resources :relations, :controller => 'issue_relations', :only => [:index, :show, :create, :destroy]
-    end
+    resources :relations, :controller => 'issue_relations', :only => [:index, :show, :create, :destroy], :shallow => true
   end
   # Used when updating the form of a new issue outside a project
   post '/issues/new', :to => 'issues#new'

@@ -96,7 +96,7 @@ class TimeEntryQuery < Query
       "user.group",
       :type => :list_optional,
       :name => l("label_attribute_of_user", :name => l(:label_group)),
-      :values => lambda {Group.givable.visible.pluck(:name, :id).map {|name, id| [name, id.to_s]}}
+      :values => lambda {Group.givable.visible.pluck(:lastname, :id).map {|name, id| [name, id.to_s]}}
     )
     add_available_filter(
       "user.role",

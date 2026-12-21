@@ -45,7 +45,16 @@ class Group < Principal
     'custom_fields',
     :if => lambda {|group, user| user.admin? && !group.builtin?})
 
-  alias_attribute :name, :lastname
+  # The name of a group is its lastname. Methods rather than alias_attribute,
+  # which roundhouse does not model on a subclass of a model (an STI subclass)
+  # for the Spinel build; a query names the lastname column itself.
+  def name
+    lastname
+  end
+
+  def name=(arg)
+    self.lastname = arg
+  end
 
   def to_s
     name.to_s

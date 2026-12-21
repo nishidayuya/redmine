@@ -174,7 +174,7 @@ class IssueQuery < Query
     add_available_filter(
       "author.group",
       :type => :list,
-      :values => lambda {Group.givable.visible.pluck(:name, :id).map {|name, id| [name, id.to_s]}},
+      :values => lambda {Group.givable.visible.pluck(:lastname, :id).map {|name, id| [name, id.to_s]}},
       :name => l(:label_attribute_of_author, :name => l(:label_group))
     )
     add_available_filter(
@@ -190,7 +190,7 @@ class IssueQuery < Query
     add_available_filter(
       "member_of_group",
       :type => :list_optional,
-      :values => lambda {Group.givable.visible.pluck(:name, :id).map {|name, id| [name, id.to_s]}}
+      :values => lambda {Group.givable.visible.pluck(:lastname, :id).map {|name, id| [name, id.to_s]}}
     )
     add_available_filter(
       "assigned_to_role",

@@ -18,13 +18,10 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 class IssuePriority < Enumeration
-  after_destroy {|priority| priority.class.compute_position_names}
-  after_save do |priority|
-    if (priority.saved_change_to_position? && priority.position) ||
-       priority.saved_change_to_active? || priority.saved_change_to_is_default?
-      priority.class.compute_position_names
-    end
-  end
+  # Named methods rather than blocks, which roundhouse does not model as the
+  # callbacks of a subclass of a model (an STI subclass) for the Spinel build
+  after_destroy :compute_position_names_after_destroy
+  after_save :compute_position_names_after_save
 
   OptionName = :enumeration_issue_priorities
 
@@ -88,6 +85,19 @@ class IssuePriority < Enumeration
 
         where(:id => priority.id).update_all({:position_name => name})
       end
+    end
+  end
+
+  private
+
+  def compute_position_names_after_destroy
+    self.class.compute_position_names
+  end
+
+  def compute_position_names_after_save
+    if (saved_change_to_position? && position) ||
+       saved_change_to_active? || saved_change_to_is_default?
+      self.class.compute_position_names
     end
   end
 end

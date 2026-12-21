@@ -20,11 +20,6 @@
 class Group < Principal
   include Redmine::SafeAttributes
 
-  has_and_belongs_to_many :users,
-                          :join_table   => "#{table_name_prefix}groups_users#{table_name_suffix}",
-                          :after_add => :user_added,
-                          :after_remove => :user_removed
-
   acts_as_customizable
 
   validates_presence_of :lastname
@@ -35,9 +30,10 @@ class Group < Principal
 
   before_destroy :remove_references_before_destroy
 
-  scope :sorted, lambda {order(:type => :asc, :lastname => :asc)}
-  scope :named, lambda {|arg| where("LOWER(#{table_name}.lastname) = LOWER(?)", arg.to_s.strip)}
-  scope :givable, lambda {where(:type => 'Group')}
+  # The groups' sort order, in place of Principal.sorted (see User.sorted)
+  def self.sorted
+    order(:type => :asc, :lastname => :asc)
+  end
 
   safe_attributes(
     'name',

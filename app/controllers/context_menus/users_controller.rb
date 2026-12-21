@@ -24,7 +24,13 @@ module ContextMenus
 
     def index
       @groups = Group.givable.sorted.to_a
-      @common_group_ids = Group.givable.joins(:groups_users).where(groups_users: { user_id: @users.map(&:id) }).distinct.pluck(:id).to_set
+      # Read through the join table rather than through the association that
+      # has_and_belongs_to_many makes for it, whose name follows the class that
+      # declares the association (Principal)
+      @common_group_ids = Group.givable.where(
+        "#{Group.table_name}.id IN (SELECT gu.group_id FROM #{Principal.table_name_prefix}groups_users#{Principal.table_name_suffix} gu WHERE gu.user_id IN (?))",
+        @users.map(&:id)
+      ).pluck(:id).to_set
 
       render_context_menu 'users'
     end

@@ -381,6 +381,7 @@ Rails/HasAndBelongsToMany:
     - 'app/models/group.rb'
     - 'app/models/issue.rb'
     - 'app/models/issue_custom_field.rb'
+    - 'app/models/principal.rb'
     - 'app/models/project.rb'
     - 'app/models/query.rb'
     - 'app/models/role.rb'
@@ -680,6 +681,7 @@ Style/DoubleNegation:
   Exclude:
     - 'app/models/issue_import.rb'
     - 'app/models/mailer.rb'
+    - 'app/models/principal.rb'
     - 'app/models/query.rb'
     - 'app/models/user.rb'
 
@@ -924,6 +926,7 @@ Style/Proc:
     - 'app/models/journal.rb'
     - 'app/models/message.rb'
     - 'app/models/news.rb'
+    - 'app/models/principal.rb'
     - 'app/models/setting.rb'
     - 'app/models/time_entry.rb'
     - 'app/models/token.rb'
@@ -1170,6 +1173,7 @@ Style/ZeroLengthPredicate:
   Exclude:
     - 'app/models/import.rb'
     - 'app/models/mail_handler.rb'
+    - 'app/models/principal.rb'
     - 'app/models/user.rb'
     - 'lib/redmine/field_format.rb'
     - 'lib/redmine/unified_diff.rb'

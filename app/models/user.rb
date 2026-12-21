@@ -92,28 +92,6 @@ class User < Principal
     ['none', :label_user_mail_option_none]
   ]
 
-  has_and_belongs_to_many :groups,
-                          :join_table   => "#{table_name_prefix}groups_users#{table_name_suffix}",
-                          :after_add    => Proc.new {|user, group| group.user_added(user)},
-                          :after_remove => Proc.new {|user, group| group.user_removed(user)}
-  has_many :changesets, :dependent => :nullify
-  has_one :preference, :dependent => :destroy, :class_name => 'UserPreference'
-  has_one :atom_token, lambda {where "#{table.name}.action='feeds'"}, :class_name => 'Token'
-  has_one :api_token, lambda {where "#{table.name}.action='api'"}, :class_name => 'Token'
-  has_many :email_addresses, :dependent => :delete_all
-  has_many :reactions, dependent: :delete_all
-  has_many :webhooks, dependent: :destroy
-  has_many :oauth_access_grants, :class_name => 'Doorkeeper::AccessGrant',
-           :foreign_key => :resource_owner_id, :dependent => :delete_all
-  has_many :oauth_access_tokens, :class_name => 'Doorkeeper::AccessToken',
-           :foreign_key => :resource_owner_id, :dependent => :delete_all
-
-  belongs_to :auth_source
-  belongs_to :avatar, :class_name => 'Attachment', :dependent => :destroy
-
-  scope :logged, lambda {where("#{User.table_name}.status <> #{STATUS_ANONYMOUS}")}
-  scope :status, lambda {|arg| where(arg.blank? ? nil : {:status => arg.to_i})}
-
   acts_as_customizable
 
   attr_accessor :password, :password_confirmation, :generate_password
@@ -154,27 +132,12 @@ class User < Principal
   after_destroy :deliver_security_notification
   after_save :update_notified_project_ids, :destroy_tokens, :deliver_security_notification
 
-  scope :admin, (lambda do |*args|
-    admin = args.size > 0 ? !!args.first : true
-    where(:admin => admin)
-  end)
-  scope :in_group, (lambda do |group|
-    group_id = group.is_a?(Group) ? group.id : group.to_i
-    where("#{User.table_name}.id IN (SELECT gu.user_id FROM #{table_name_prefix}groups_users#{table_name_suffix} gu WHERE gu.group_id = ?)", group_id)
-  end)
-  scope :not_in_group, (lambda do |group|
-    group_id = group.is_a?(Group) ? group.id : group.to_i
-    where("#{User.table_name}.id NOT IN (SELECT gu.user_id FROM #{table_name_prefix}groups_users#{table_name_suffix} gu WHERE gu.group_id = ?)", group_id)
-  end)
-  scope :sorted, lambda {order(*User.fields_for_order_statement)}
-  scope :having_mail, (lambda do |arg|
-    addresses = Array.wrap(arg).map {|a| a.to_s.downcase}
-    if addresses.any?
-      joins(:email_addresses).where("LOWER(#{EmailAddress.table_name}.address) IN (?)", addresses).distinct
-    else
-      none
-    end
-  end)
+  # The users' sort order, in place of Principal.sorted. A class method rather
+  # than a scope: the scopes of User and Group are declared on Principal (see
+  # there), and a scope of this name there would replace Principal.sorted.
+  def self.sorted
+    order(*User.fields_for_order_statement)
+  end
 
   def set_mail_notification
     self.mail_notification = Setting.default_notification_option if self.mail_notification.blank?

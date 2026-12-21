@@ -38,6 +38,41 @@ class Principal < ApplicationRecord
   # Always returns nil for groups
   has_one :email_address, lambda {where :is_default => true}, :autosave => true, :foreign_key => 'user_id'
 
+  # The associations and scopes of User and Group. They are declared here,
+  # where they are of every principal, because roundhouse does not model the
+  # class-body declarations of a subclass of a model (an STI subclass) for the
+  # Spinel build. A principal of the other kind has no rows of them. The foreign
+  # keys are given, as Rails would name them after Principal here.
+
+  # Of users
+  has_and_belongs_to_many :groups,
+                          :join_table   => "#{table_name_prefix}groups_users#{table_name_suffix}",
+                          :foreign_key => 'user_id',
+                          :association_foreign_key => 'group_id',
+                          :after_add    => Proc.new {|user, group| group.user_added(user)},
+                          :after_remove => Proc.new {|user, group| group.user_removed(user)}
+  has_many :changesets, :foreign_key => 'user_id', :dependent => :nullify
+  has_one :preference, :foreign_key => 'user_id', :dependent => :destroy, :class_name => 'UserPreference'
+  has_one :atom_token, lambda {where "#{table.name}.action='feeds'"}, :class_name => 'Token', :foreign_key => 'user_id'
+  has_one :api_token, lambda {where "#{table.name}.action='api'"}, :class_name => 'Token', :foreign_key => 'user_id'
+  has_many :email_addresses, :foreign_key => 'user_id', :dependent => :delete_all
+  has_many :reactions, foreign_key: 'user_id', dependent: :delete_all
+  has_many :webhooks, foreign_key: 'user_id', dependent: :destroy
+  has_many :oauth_access_grants, :class_name => 'Doorkeeper::AccessGrant',
+           :foreign_key => :resource_owner_id, :dependent => :delete_all
+  has_many :oauth_access_tokens, :class_name => 'Doorkeeper::AccessToken',
+           :foreign_key => :resource_owner_id, :dependent => :delete_all
+  belongs_to :auth_source
+  belongs_to :avatar, :class_name => 'Attachment', :dependent => :destroy
+
+  # Of groups
+  has_and_belongs_to_many :users,
+                          :join_table   => "#{table_name_prefix}groups_users#{table_name_suffix}",
+                          :foreign_key => 'group_id',
+                          :association_foreign_key => 'user_id',
+                          :after_add => :user_added,
+                          :after_remove => :user_removed
+
   validate :validate_status
 
   # Groups and active users
@@ -117,6 +152,34 @@ class Principal < ApplicationRecord
 
   # Principals that can be added as watchers
   scope :assignable_watchers, lambda {active.visible.where(:type => ['User', 'Group'])}
+
+  # Of users (see the associations above)
+  scope :logged, lambda {where("#{User.table_name}.status <> #{STATUS_ANONYMOUS}")}
+  scope :status, lambda {|arg| where(arg.blank? ? nil : {:status => arg.to_i})}
+  scope :admin, (lambda do |*args|
+    admin = args.size > 0 ? !!args.first : true
+    where(:admin => admin)
+  end)
+  scope :in_group, (lambda do |group|
+    group_id = group.is_a?(Group) ? group.id : group.to_i
+    where("#{User.table_name}.id IN (SELECT gu.user_id FROM #{table_name_prefix}groups_users#{table_name_suffix} gu WHERE gu.group_id = ?)", group_id)
+  end)
+  scope :not_in_group, (lambda do |group|
+    group_id = group.is_a?(Group) ? group.id : group.to_i
+    where("#{User.table_name}.id NOT IN (SELECT gu.user_id FROM #{table_name_prefix}groups_users#{table_name_suffix} gu WHERE gu.group_id = ?)", group_id)
+  end)
+  scope :having_mail, (lambda do |arg|
+    addresses = Array.wrap(arg).map {|a| a.to_s.downcase}
+    if addresses.any?
+      joins(:email_addresses).where("LOWER(#{EmailAddress.table_name}.address) IN (?)", addresses).distinct
+    else
+      none
+    end
+  end)
+
+  # Of groups
+  scope :named, lambda {|arg| where("LOWER(#{table_name}.lastname) = LOWER(?)", arg.to_s.strip)}
+  scope :givable, lambda {where(:type => 'Group')}
 
   before_create :set_default_empty_values
   before_destroy :nullify_projects_default_assigned_to

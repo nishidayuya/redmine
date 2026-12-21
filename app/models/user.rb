@@ -104,24 +104,22 @@ class User < Principal
   LOGIN_LENGTH_LIMIT = 60
   MAIL_LENGTH_LIMIT = 254
 
-  validates_presence_of :login, :firstname, :lastname, :if => Proc.new {|user| !user.is_a?(AnonymousUser)}
-  validates_uniqueness_of :login, :if => Proc.new {|user| user.login_changed? && user.login.present?}, :case_sensitive => false
+  # The validations are declared with validates and with named validation
+  # methods, in place of validates_*_of, conditions (:if) and blocks, which
+  # roundhouse does not model on a subclass of a model (an STI subclass) for
+  # the Spinel build. They run in the same order and add the same errors.
+  validate :validate_presence_of_login_and_names
+  validate :validate_uniqueness_of_login
   # Login must contain letters, numbers, underscores only
-  validates_format_of :login, :with => /\A[a-z0-9_\-@.]*\z/i
-  validates_length_of :login, :maximum => LOGIN_LENGTH_LIMIT
-  validates_length_of :firstname, :maximum => 30
-  validates_length_of :lastname, :maximum => 255
-  validates_inclusion_of :mail_notification, :in => MAIL_NOTIFICATION_OPTIONS.collect(&:first), :allow_blank => true
-  Setting::PASSWORD_CHAR_CLASSES.each do |k, v|
-    validates_format_of :password, :with => v, :message => :"must_contain_#{k}", :allow_blank => true, :if => Proc.new {Setting.password_required_char_classes.include?(k)}
-  end
+  validates :login, :format => {:with => /\A[a-z0-9_\-@.]*\z/i}
+  validates :login, :length => {:maximum => LOGIN_LENGTH_LIMIT}
+  validates :firstname, :length => {:maximum => 30}
+  validates :lastname, :length => {:maximum => 255}
+  validate :validate_mail_notification_inclusion
+  validate :validate_password_char_classes
   validate :validate_password_length
   validate :validate_password_complexity
-  validate do
-    if password_confirmation && password != password_confirmation
-      errors.add(:password, :confirmation)
-    end
-  end
+  validate :validate_password_confirmation
 
   self.valid_statuses = [STATUS_ACTIVE, STATUS_REGISTERED, STATUS_LOCKED]
 
@@ -977,6 +975,53 @@ class User < Principal
   end
 
   protected
+
+  # validates_presence_of :login, :firstname, :lastname, except for the
+  # anonymous user
+  def validate_presence_of_login_and_names
+    return if is_a?(AnonymousUser)
+
+    errors.add(:login, :blank) if login.blank?
+    errors.add(:firstname, :blank) if firstname.blank?
+    errors.add(:lastname, :blank) if lastname.blank?
+  end
+
+  # validates_uniqueness_of :login, :case_sensitive => false, when the login is
+  # changed and present
+  def validate_uniqueness_of_login
+    return unless login_changed? && login.present?
+
+    others = User.where("LOWER(#{User.table_name}.login) = LOWER(?)", login)
+    others = others.where.not(:id => id_in_database) if persisted?
+    errors.add(:login, :taken, :value => login) if others.exists?
+  end
+
+  # validates_inclusion_of :mail_notification, :allow_blank => true
+  def validate_mail_notification_inclusion
+    return if mail_notification.blank?
+    return if MAIL_NOTIFICATION_OPTIONS.any? {|option| option.first == mail_notification}
+
+    errors.add(:mail_notification, :inclusion, :value => mail_notification)
+  end
+
+  # validates_format_of :password for each character class that the settings
+  # require, :allow_blank => true
+  def validate_password_char_classes
+    return if password.blank?
+
+    Setting::PASSWORD_CHAR_CLASSES.each do |k, v|
+      next unless Setting.password_required_char_classes.include?(k)
+      next if v.match?(password)
+
+      errors.add(:password, :invalid, :message => :"must_contain_#{k}", :value => password)
+    end
+  end
+
+  def validate_password_confirmation
+    if password_confirmation && password != password_confirmation
+      errors.add(:password, :confirmation)
+    end
+  end
 
   def validate_password_length
     return if password.blank? && generate_password?

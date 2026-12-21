@@ -50,7 +50,7 @@ class MailHandler < ActionMailer::Base
     ActiveSupport::Notifications.instrument("receive.action_mailer") do |payload|
       mail = Mail.new(raw_mail.b)
       set_payload_for_mail(payload, mail)
-      new.receive(mail, options)
+      new.receive_email(mail, options)
     end
   end
 
@@ -90,7 +90,10 @@ class MailHandler < ActionMailer::Base
 
   # Processes incoming emails
   # Returns the created object (eg. an issue, a message) or false
-  def receive(email, options={})
+  # Not named receive, as MailHandler.receive is: roundhouse makes a public
+  # instance method of a mailer an action, whose class method of the same name
+  # delivers it, so the two names collided in the Spinel build.
+  def receive_email(email, options={})
     @email = email
     @handler_options = options
     sender_email = email.from.to_a.first.to_s.strip

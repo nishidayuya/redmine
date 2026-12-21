@@ -49,12 +49,15 @@ module Redmine
   #
   # See: http://www.redmine.org/projects/redmine/wiki/Plugin_Tutorial
   class Plugin
-    # Absolute path to the directory where plugins are located
-    cattr_accessor :directory
+    # Absolute path to the directory where plugins are located. The instance
+    # readers are not defined: an instance answers its own directory and
+    # public_directory (def_field, and the method below), and roundhouse does not
+    # model redefining a method for the Spinel build.
+    cattr_accessor :directory, :instance_accessor => false
     self.directory = PluginLoader.directory
 
     # Absolute path to the public directory where plugins assets are copied
-    cattr_accessor :public_directory
+    cattr_accessor :public_directory, :instance_accessor => false
     self.public_directory = PluginLoader.public_directory
 
     @registered_plugins = {}

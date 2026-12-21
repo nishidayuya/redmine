@@ -335,7 +335,7 @@ class RedCloth3 < String
        [147, 8220], [148, 8221], [149, 8226], [150, 8211], [151, 8212], [152, 732],
        [153, 8482], [154, 353], [155, 8250], [156, 339], [157, 0], [158, 0], [159, 376]].
          collect! do |a, b|
-           [a.chr, (b.zero? and "" or "&#{b};")]
+           [a.chr, (b.zero? ? "" : "&#{b};")]
          end
     #
     # Regular expressions to convert to HTML.

@@ -18,8 +18,10 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 class WorkflowPermission < WorkflowRule
-  validates_inclusion_of :rule, :in => %w(readonly required)
-  validates_presence_of :old_status
+  # Declared with validates in place of validates_*_of, which roundhouse does
+  # not model on a subclass of a model (an STI subclass) for the Spinel build
+  validates :rule, :inclusion => {:in => %w(readonly required)}
+  validates :old_status, :presence => true
   validate :validate_field_name
 
   # Returns the workflow permissions for the given trackers and roles

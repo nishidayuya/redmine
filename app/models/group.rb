@@ -22,9 +22,11 @@ class Group < Principal
 
   acts_as_customizable
 
-  validates_presence_of :lastname
-  validates_uniqueness_of :lastname, :case_sensitive => false
-  validates_length_of :lastname, :maximum => 255
+  # Declared with validates in place of validates_*_of, which roundhouse does
+  # not model on a subclass of a model (an STI subclass) for the Spinel build
+  validates :lastname, :presence => true
+  validates :lastname, :uniqueness => {:case_sensitive => false}
+  validates :lastname, :length => {:maximum => 255}
 
   self.valid_statuses = [STATUS_ACTIVE]
 

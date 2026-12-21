@@ -18,7 +18,9 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 class WorkflowTransition < WorkflowRule
-  validates_presence_of :new_status
+  # Declared with validates in place of validates_*_of, which roundhouse does
+  # not model on a subclass of a model (an STI subclass) for the Spinel build
+  validates :new_status, :presence => true
 
   def self.replace_transitions(trackers, roles, transitions)
     trackers = Array.wrap trackers

@@ -457,6 +457,9 @@ class UsersControllerTest < Redmine::ControllerTest
 
     assert_select 'input[name=?]', 'user[login]'
     assert_select 'label[for=?]>span.required', 'user_password', 1
+    assert_select 'input[type=checkbox][name=?]', 'send_information', 1
+    assert_select 'div[data-responsive-slot-target=desktopSlot]:has(> p > label > input[type=checkbox][name=send_information]) + p.mobile-hide'
+    assert_select 'form > div.mobile-show[data-responsive-slot-target=mobileSlot]:empty + p.mobile-show'
   end
 
   def test_new_should_show_lastname_before_firstname_when_user_format_requires_it
@@ -675,6 +678,9 @@ class UsersControllerTest < Redmine::ControllerTest
     assert_select 'label[for=?]>span.required', 'user_password', 0
     assert_select 'input[type=password][name=?][autocomplete=new-password]', 'user[password]'
     assert_select 'input[type=password][name=?][autocomplete=new-password]', 'user[password_confirmation]'
+    assert_select 'input[type=checkbox][name=?]', 'send_information', 1
+    assert_select 'div[data-responsive-slot-target=desktopSlot]:has(> p > label > input[type=checkbox][name=send_information]) + p.mobile-hide'
+    assert_select 'form > div.mobile-show[data-responsive-slot-target=mobileSlot]:empty + p.mobile-show'
   end
 
   def test_edit_registered_user
@@ -683,6 +689,13 @@ class UsersControllerTest < Redmine::ControllerTest
     get :edit, :params => {:id => 2}
     assert_response :success
     assert_select 'a', :text => 'Activate'
+    assert_select 'input[name=?]', 'send_information', 0
+  end
+
+  def test_edit_current_user_should_not_show_send_information
+    get :edit, params: {id: 1}
+    assert_response :success
+    assert_select 'input[name=?]', 'send_information', 0
   end
 
   def test_edit_should_be_denied_for_anonymous

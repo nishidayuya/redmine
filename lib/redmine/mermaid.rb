@@ -18,8 +18,6 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 require 'digest/sha2'
-require 'net/http'
-require 'zlib'
 
 module Redmine
   # Rendering of Mermaid code blocks with Mermaid.js.
@@ -85,26 +83,6 @@ module Redmine
         remove_instance_variable(:@installed_version) if defined?(@installed_version)
       end
 
-      # Installs mermaid.min.js and returns its path.
-      #
-      # +source+ is a local path to the mermaid npm tarball. When nil, the
-      # tarball is downloaded from TARBALL_URL. Raises Redmine::Mermaid::Error
-      # on failure, including when the checksum of mermaid.min.js in the
-      # tarball does not match SHA256.
-      def install(source: nil)
-        content = source ? read_local(source) : download(TARBALL_URL)
-        verify!(content)
-        # Written atomically so that a partially written file is never served.
-        File.atomic_write(path) {|f| f.write(content)}
-        reset
-        path
-      end
-
-      def uninstall
-        FileUtils.rm_f(path)
-        reset
-      end
-
       private
 
       def warn_version_mismatch
@@ -113,57 +91,6 @@ module Redmine
           "which is not the version installed by default (#{VERSION}). " \
           "Run 'bin/rails redmine:mermaid:install' to install Mermaid.js #{VERSION}."
         )
-      end
-
-      def verify!(content)
-        digest = Digest::SHA256.hexdigest(content)
-        return if digest == checksum
-
-        raise Error, "checksum mismatch: expected #{checksum} (Mermaid.js #{VERSION}), got #{digest}"
-      end
-
-      def read_local(source)
-        extract(File.binread(source))
-      rescue SystemCallError => e
-        raise Error, "cannot read #{source}: #{e.message}"
-      end
-
-      def download(url, redirects_left = 5)
-        raise Error, "too many redirects while downloading #{url}" if redirects_left.zero?
-
-        uri = URI.parse(url)
-        response =
-          Net::HTTP.start(
-            uri.host, uri.port,
-            use_ssl: uri.scheme == 'https', open_timeout: 15, read_timeout: 120
-          ) do |http|
-            http.get(uri.request_uri)
-          end
-        case response
-        when Net::HTTPSuccess
-          extract(response.body)
-        when Net::HTTPRedirection
-          download(URI.join(url, response['location']).to_s, redirects_left - 1)
-        else
-          raise Error, "download of #{url} failed: #{response.code} #{response.message}"
-        end
-      rescue SocketError, SystemCallError, IOError, Timeout::Error, OpenSSL::SSL::SSLError => e
-        raise Error, "download of #{url} failed: #{e.message}"
-      end
-
-      def extract(tarball)
-        require 'rubygems/package'
-
-        Zlib::GzipReader.wrap(StringIO.new(tarball)) do |gz|
-          Gem::Package::TarReader.new(gz) do |tar|
-            tar.each do |entry|
-              return entry.read if entry.full_name == TARBALL_ENTRY
-            end
-          end
-        end
-        raise Error, "#{TARBALL_ENTRY} not found in the tarball"
-      rescue Zlib::Error, Gem::Package::TarInvalidError => e
-        raise Error, "cannot read the tarball: #{e.message}"
       end
     end
   end

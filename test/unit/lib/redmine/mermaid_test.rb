@@ -18,6 +18,7 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 require_relative '../../../test_helper'
+require_relative '../../../../lib/tasks/mermaid_installer'
 require 'rubygems/package'
 
 class Redmine::MermaidTest < ActiveSupport::TestCase

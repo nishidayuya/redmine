@@ -26,6 +26,12 @@ class CustomField < ApplicationRecord
            :class_name => 'CustomFieldEnumeration',
            :dependent => :delete_all
   has_many :custom_values, :dependent => :delete_all
+  # The associations of IssueCustomField. They are declared here, where they are
+  # of every custom field, because roundhouse does not model the class-body
+  # declarations of a subclass of a model (an STI subclass) for the Spinel
+  # build. A custom field of another kind has no rows of them.
+  has_and_belongs_to_many :projects, :join_table => "#{table_name_prefix}custom_fields_projects#{table_name_suffix}", :foreign_key => "custom_field_id", :autosave => true
+  has_and_belongs_to_many :trackers, :join_table => "#{table_name_prefix}custom_fields_trackers#{table_name_suffix}", :foreign_key => "custom_field_id", :autosave => true
   has_and_belongs_to_many :roles,
                           :join_table => "#{table_name_prefix}custom_fields_roles#{table_name_suffix}",
                           :foreign_key => "custom_field_id"

@@ -392,6 +392,7 @@ Rails/HasManyOrHasOneDependent:
   Exclude:
     - 'app/models/auth_source.rb'
     - 'app/models/document_category.rb'
+    - 'app/models/enumeration.rb'
     - 'app/models/issue_priority.rb'
     - 'app/models/issue_status.rb'
     - 'app/models/principal.rb'
@@ -420,6 +421,7 @@ Rails/InverseOf:
     - 'app/models/board.rb'
     - 'app/models/custom_field.rb'
     - 'app/models/document_category.rb'
+    - 'app/models/enumeration.rb'
     - 'app/models/issue.rb'
     - 'app/models/issue_category.rb'
     - 'app/models/issue_priority.rb'

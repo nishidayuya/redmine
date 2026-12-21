@@ -18,8 +18,6 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 class IssuePriority < Enumeration
-  has_many :issues, :foreign_key => 'priority_id'
-
   after_destroy {|priority| priority.class.compute_position_names}
   after_save do |priority|
     if (priority.saved_change_to_position? && priority.position) ||

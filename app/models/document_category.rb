@@ -18,8 +18,6 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 class DocumentCategory < Enumeration
-  has_many :documents, :foreign_key => 'category_id'
-
   OptionName = :enumeration_doc_categories
 
   def option_name

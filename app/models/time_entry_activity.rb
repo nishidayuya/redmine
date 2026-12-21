@@ -18,8 +18,6 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 class TimeEntryActivity < Enumeration
-  has_many :time_entries, :foreign_key => 'activity_id'
-
   OptionName = :enumeration_activities
 
   def self.default(project=nil)

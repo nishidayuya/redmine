@@ -46,6 +46,13 @@ the order of their names:
    taint up through a hash table. Its linear search made the step quadratic:
    Redmine's project spent more than 55 minutes there, and less than 5 minutes
    with the fix.
+2. `0002-ie-table-key-scope-name-index.patch`: looks the reader methods of an
+   instance_exec table up through an index of the scopes' names, in place of
+   walking every scope.
+3. `0003-ie-local-table-key-memo.patch`: keeps the answers of the outermost
+   local lookups of the instance_exec analysis, which walked the whole program
+   for each. With 0002, the step that held Redmine's project for hours ends in
+   about 30 minutes.
 
 `spinel/bin/spin` and `spinel/bin/spinel` run Spinel with the patches,
 building and installing it on their first run (about 6 minutes, with

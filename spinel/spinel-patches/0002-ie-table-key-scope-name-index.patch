@@ -1,0 +1,93 @@
+From de9c185cc9bf52dc1077d5749ed7d6b6b9bfa806 Mon Sep 17 00:00:00 2001
+From: "Yuya.Nishida." <yuya@j96.org>
+Date: Wed, 23 Dec 2026 03:17:34 +0900
+Subject: [PATCH] Look up the reader of an instance_exec table by an index of
+ the scopes' names
+
+ie_table_key answers the table a reader call reads by walking every scope
+of the program for the methods of the call's name. ie_table_stored_literals
+asks it for the receiver of every call of the program that changes a
+table, for each instance_exec it traces, so the time grew with the product
+of the calls and the scopes: compiling a Rails app of about 240,000 lines
+stayed in this step for more than 20 minutes.
+
+The scopes of each name are now listed once, in ascending order, for the
+scopes as they are (the stamps of any_method_named's names), and the
+lookup walks only those, in the same order.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/analyze_ie.c | 49 ++++++++++++++++++++++++++++++++++++++++++++++--
+ 1 file changed, 47 insertions(+), 2 deletions(-)
+
+diff --git a/src/analyze_ie.c b/src/analyze_ie.c
+index dda524cf..75e18d04 100644
+--- a/src/analyze_ie.c
++++ b/src/analyze_ie.c
+@@ -808,6 +808,51 @@ static const char *ie_local_table_key(Compiler *c, int t, int *owner) {
+   depth--;
+   return key;
+ }
++/* The scopes of each name, in ascending order, for ie_table_key's reader
++   lookup: made once for the scopes as they are (the stamps of
++   any_method_named's names). Walking every scope for each reader call made
++   ie_table_stored_literals, which looks up the receiver of every changing
++   call of the program for each instance_exec it traces, take hours on a
++   large program. */
++static struct {
++  const Compiler *c;
++  int n;
++  unsigned gen, edit;
++  ANameHash names;
++  int *first, *last, nfirst, cap;
++  int *next;
++} g_ie_sbn;
++static void ie_sbn_fresh(Compiler *c) {
++  if (g_ie_sbn.c == c && g_ie_sbn.n == c->nscopes && g_ie_sbn.gen == comp_scope_index_gen() &&
++      g_ie_sbn.edit == c->scope_edit_gen)
++    return;
++  anh_free(&g_ie_sbn.names);
++  memset(&g_ie_sbn.names, 0, sizeof g_ie_sbn.names);
++  free(g_ie_sbn.next);
++  g_ie_sbn.next = sp_xcalloc((size_t)(c->nscopes > 0 ? c->nscopes : 1), sizeof *g_ie_sbn.next);
++  g_ie_sbn.nfirst = 0;
++  for (int si = 0; si < c->nscopes; si++) {
++    const char *sn = c->scopes[si].name;
++    g_ie_sbn.next[si] = -1;
++    if (!sn) continue;
++    int k = anh_find(&g_ie_sbn.names, sn);
++    if (k >= 0) { g_ie_sbn.next[g_ie_sbn.last[k]] = si; g_ie_sbn.last[k] = si; continue; }
++    if (g_ie_sbn.nfirst == g_ie_sbn.cap) {
++      g_ie_sbn.cap = g_ie_sbn.cap ? g_ie_sbn.cap * 2 : 256;
++      g_ie_sbn.first = sp_xrealloc(g_ie_sbn.first, sizeof(int) * (size_t)g_ie_sbn.cap);
++      g_ie_sbn.last = sp_xrealloc(g_ie_sbn.last, sizeof(int) * (size_t)g_ie_sbn.cap);
++    }
++    g_ie_sbn.first[g_ie_sbn.nfirst] = si; g_ie_sbn.last[g_ie_sbn.nfirst] = si; g_ie_sbn.nfirst++;
++    anh_add(&g_ie_sbn.names, sn);
++  }
++  g_ie_sbn.c = c; g_ie_sbn.n = c->nscopes; g_ie_sbn.gen = comp_scope_index_gen(); g_ie_sbn.edit = c->scope_edit_gen;
++}
++/* The first scope named nm (the lowest index), -1 for none */
++static int ie_scopes_named_first(Compiler *c, const char *nm) {
++  ie_sbn_fresh(c);
++  int k = anh_find(&g_ie_sbn.names, nm);
++  return k >= 0 ? g_ie_sbn.first[k] : -1;
++}
+ static const char *ie_table_key(Compiler *c, int t, int *owner) {
+   const NodeTable *nt = c->nt;
+   NodeKind k = t >= 0 ? nt_kind(nt, t) : NK_NONE;
+@@ -856,9 +901,9 @@ static const char *ie_table_key(Compiler *c, int t, int *owner) {
+     if (!ts->is_cmethod && self_class) ctx = ts->class_id * 2 + 1;
+     else if (tr < 0 || trk == NK_SelfNode) ctx = ts->class_id * 2 + (ts->is_cmethod ? 1 : 0);
+   }
+-  for (int si = 0; nm && si < c->nscopes; si++) {
++  for (int si = nm ? ie_scopes_named_first(c, nm) : -1; si >= 0; si = g_ie_sbn.next[si]) {
+     const Scope *s = &c->scopes[si];
+-    if (!s->name || !sp_streq(s->name, nm) || s->body < 0) continue;
++    if (s->body < 0) continue;
+     if (ctx >= 0 && (s->class_id < 0 || !ie_owner_related(c, ctx, s->class_id * 2 + (s->is_cmethod ? 1 : 0)))) continue;
+     /* (the body's one statement, through parentheses: `def self.bodies = (@bodies ||= {})`) */
+     int e = s->body;
+-- 
+2.51.1
+

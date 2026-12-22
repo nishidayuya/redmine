@@ -1,0 +1,93 @@
+From 4be9267f7044cc2b9783508c687116dd3f87da2b Mon Sep 17 00:00:00 2001
+From: "Yuya.Nishida." <yuya@j96.org>
+Date: Wed, 23 Dec 2026 03:48:12 +0900
+Subject: [PATCH] Remember the outermost answers of ie_local_table_key
+
+ie_local_table_key walks the writes of the whole program, and the calls of
+the local's def, for each lookup. ie_table_stored_literals asks for the
+receiver of every call of the program that changes a table, again for each
+instance_exec it traces, so the time grew with the square of the program
+and the instance_execs: compiling a Rails app of about 240,000 lines stayed
+in this step for more than 20 minutes even with the scopes indexed by name.
+
+The answers of the outermost lookups are now kept by node while the nodes,
+the scopes and the classes are as they were (the stamps the other scope
+and node caches use). They are kept only where no local is held, which
+ie_table_key reads first, and at the depth the outermost lookup starts
+from, so a kept answer is the one the walk would make.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/analyze_ie.c | 55 ++++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 55 insertions(+)
+
+diff --git a/src/analyze_ie.c b/src/analyze_ie.c
+index 75e18d04..900a3c8c 100644
+--- a/src/analyze_ie.c
++++ b/src/analyze_ie.c
+@@ -720,7 +720,62 @@ static int ie_local_shadowed(const NodeTable *nt, const int *par, int n, int def
+   }
+   return 0;
+ }
++/* ie_local_table_key's answers for the outermost lookups, by node: each
++   walks the writes of the whole program and the calls of its def, and
++   ie_table_stored_literals asks for the receiver of every changing call of
++   the program, again for each instance_exec it traces. Kept while the
++   nodes, the scopes and the classes are as they were, and made only where
++   no local is held (ie_table_key reads a held one first) and at the depth
++   the outermost lookup starts from, so an answer is the one the lookup
++   would make. */
++static struct {
++  const NodeTable *nt;
++  int count, nscopes;
++  unsigned long edits;
++  unsigned version, gen, sedit, shape;
++  int cap;
++  unsigned char *done;
++  const char **key;
++  int *owner;
++} g_ie_ltk;
++static int g_ie_ltk_nest;
++static const char *ie_local_table_key_walk(Compiler *c, int t, int *owner);
+ static const char *ie_local_table_key(Compiler *c, int t, int *owner) {
++  const NodeTable *nt = c->nt;
++  if (g_ie_ltk_nest > 0 || g_ie_nheld > 0 || t < 0 || t >= nt->count) {
++    g_ie_ltk_nest++;
++    const char *key = ie_local_table_key_walk(c, t, owner);
++    g_ie_ltk_nest--;
++    return key;
++  }
++  if (g_ie_ltk.nt != nt || g_ie_ltk.count != nt->count || g_ie_ltk.edits != nt->edits ||
++      g_ie_ltk.version != nt->version || g_ie_ltk.nscopes != c->nscopes || g_ie_ltk.gen != comp_scope_index_gen() ||
++      g_ie_ltk.sedit != c->scope_edit_gen || g_ie_ltk.shape != comp_class_shape_gen()) {
++    if (g_ie_ltk.cap < nt->count) {
++      g_ie_ltk.cap = nt->count;
++      free(g_ie_ltk.done); free(g_ie_ltk.key); free(g_ie_ltk.owner);
++      g_ie_ltk.done = sp_xcalloc((size_t)g_ie_ltk.cap, 1);
++      g_ie_ltk.key = sp_xcalloc((size_t)g_ie_ltk.cap, sizeof *g_ie_ltk.key);
++      g_ie_ltk.owner = sp_xcalloc((size_t)g_ie_ltk.cap, sizeof *g_ie_ltk.owner);
++    } else {
++      memset(g_ie_ltk.done, 0, (size_t)g_ie_ltk.cap);
++    }
++    g_ie_ltk.nt = nt; g_ie_ltk.count = nt->count; g_ie_ltk.edits = nt->edits; g_ie_ltk.version = nt->version;
++    g_ie_ltk.nscopes = c->nscopes; g_ie_ltk.gen = comp_scope_index_gen(); g_ie_ltk.sedit = c->scope_edit_gen;
++    g_ie_ltk.shape = comp_class_shape_gen();
++  }
++  if (!g_ie_ltk.done[t]) {
++    int o = -1;
++    g_ie_ltk_nest++;
++    g_ie_ltk.key[t] = ie_local_table_key_walk(c, t, &o);
++    g_ie_ltk_nest--;
++    g_ie_ltk.owner[t] = o;
++    g_ie_ltk.done[t] = 1;
++  }
++  if (g_ie_ltk.key[t]) *owner = g_ie_ltk.owner[t];
++  return g_ie_ltk.key[t];
++}
++static const char *ie_local_table_key_walk(Compiler *c, int t, int *owner) {
+   static int depth;
+   NodeTable *nt = (NodeTable *)c->nt;
+   const char *pn = nt_str(nt, t, "name"), *key = NULL;
+-- 
+2.51.1
+

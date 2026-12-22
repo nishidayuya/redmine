@@ -231,44 +231,41 @@ module ApplicationHelper
     link_to_if version.visible?, format_version_name(version), version_path(version), options
   end
 
-  RECORD_LINK = {
-    'CustomValue' => lambda {|custom_value| link_to_record(custom_value.customized)},
-    'Document'    => lambda {|document| link_to(document.title, document_path(document))},
-    'Group'       => lambda {|group|    link_to(group.name, group_path(group))},
-    'Issue'       => lambda {|issue|    link_to_issue(issue, :subject => false)},
-    'Message'     => lambda {|message|  link_to_message(message)},
-    'News'        => lambda {|news|     link_to(news.title, news_path(news))},
-    'Project'     => lambda {|project|  link_to_project(project)},
-    'User'        => lambda {|user|     link_to_user(user)},
-    'Version'     => lambda {|version|  link_to_version(version)},
-    'WikiPage'    =>
-      lambda do |wiki_page|
-        link_to(
-          wiki_page.pretty_title,
-          project_wiki_page_path(wiki_page.project, wiki_page.title)
-        )
-      end
-  }
-
+  # Generates a link to a record of one of the classes below, nil for another.
+  # The classes are dispatched on by name, as a record of a subclass (an
+  # AnonymousUser) has no link. A case rather than a Hash of lambdas run with
+  # instance_exec, which Spinel's analysis of instance_exec made very slow to
+  # compile for a program of Redmine's size.
   def link_to_record(record)
-    if link = RECORD_LINK[record.class.name]
-      self.instance_exec(record, &link)
+    case record.class.name
+    when 'CustomValue' then link_to_record(record.customized)
+    when 'Document' then link_to(record.title, document_path(record))
+    when 'Group' then link_to(record.name, group_path(record))
+    when 'Issue' then link_to_issue(record, :subject => false)
+    when 'Message' then link_to_message(record)
+    when 'News' then link_to(record.title, news_path(record))
+    when 'Project' then link_to_project(record)
+    when 'User' then link_to_user(record)
+    when 'Version' then link_to_version(record)
+    when 'WikiPage'
+      link_to(
+        record.pretty_title,
+        project_wiki_page_path(record.project, record.title)
+      )
     end
   end
 
-  ATTACHMENT_CONTAINER_LINK = {
-    # Custom list, since project/version attachments are listed in the files
-    # view and not in the project/milestone view
-    'Project' =>
-       lambda {|project| link_to(l(:project_module_files), project_files_path(project))},
-    'Version' =>
-       lambda {|version| link_to(l(:project_module_files), project_files_path(version.project))},
-  }
-
+  # Generates a link to the container of attachments, nil for one of no class
+  # that link_to_record links. Projects and versions link to the files view,
+  # where their attachments are listed, not to the project or the version.
   def link_to_attachment_container(attachment_container)
-    if link = ATTACHMENT_CONTAINER_LINK[attachment_container.class.name] ||
-              RECORD_LINK[attachment_container.class.name]
-      self.instance_exec(attachment_container, &link)
+    case attachment_container.class.name
+    when 'Project'
+      link_to(l(:project_module_files), project_files_path(attachment_container))
+    when 'Version'
+      link_to(l(:project_module_files), project_files_path(attachment_container.project))
+    else
+      link_to_record(attachment_container)
     end
   end
 

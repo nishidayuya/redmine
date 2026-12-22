@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Runs spinel of Spinel with the patches in spinel/spinel-patches applied,
+# building it first if needed (see spinel/build-spinel). Put spinel/bin at the
+# head of PATH to use it in place of the installed spinel:
+#
+#   export PATH="$PWD/spinel/bin:$PATH"
+
+set -euo pipefail
+
+spinel_dir_path="$("$(dirname "$0")/../build-spinel")"
+exec "${spinel_dir_path}/spinel" "$@"

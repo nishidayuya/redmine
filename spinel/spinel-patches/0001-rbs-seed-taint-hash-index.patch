@@ -1,0 +1,90 @@
+From 9567563851cd6ed551683a1d8efb7bb4d9f4e510 Mon Sep 17 00:00:00 2001
+From: "Yuya.Nishida." <yuya@j96.org>
+Date: Wed, 23 Dec 2026 02:27:34 +0900
+Subject: [PATCH] Index the names of the RBS seed taint by a hash table
+
+sd_prepare walks every node of the program in up to 24 passes, and each
+node looks a variable or method name up in an SdMap, which searched its
+keys linearly. The time grew with the product of the program's nodes and
+its names: compiling a Rails app of about 240,000 lines spent more than
+30 minutes in this step alone.
+
+SdMap now keeps an open-addressing index of its keys, so a lookup takes
+constant time. The keys, their order and the values are the same.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/analyze_rbs.c | 37 ++++++++++++++++++++++++++++++++++---
+ 1 file changed, 34 insertions(+), 3 deletions(-)
+
+diff --git a/src/analyze_rbs.c b/src/analyze_rbs.c
+index 9bf80c4d..f8be5556 100644
+--- a/src/analyze_rbs.c
++++ b/src/analyze_rbs.c
+@@ -754,6 +754,11 @@ typedef struct {
+   char **key;
+   unsigned char *val;
+   int n, cap;
++  /* An open-addressing index of the keys, by sd_hash: slot -> index + 1,
++     0 when empty. A linear scan made a large program's sd_prepare
++     quadratic: every node of every pass looks a name up. */
++  int *slot;
++  int nslots;
+ } SdMap;
+ typedef struct {
+   const NodeTable *nt;
+@@ -767,9 +772,34 @@ typedef struct {
+ } SdTaint;
+ static SdTaint g_sd;
+ 
++static unsigned sd_hash(const char *k) {
++  unsigned h = 2166136261u;
++  for (; *k; k++) h = (h ^ (unsigned char)*k) * 16777619u;
++  return h;
++}
+ static int sd_find(const SdMap *m, const char *k) {
+-  for (int i = 0; i < m->n; i++) if (sp_streq(m->key[i], k)) return i;
+-  return -1;
++  if (!m->nslots) return -1;
++  unsigned mask = (unsigned)m->nslots - 1;
++  for (unsigned h = sd_hash(k) & mask;; h = (h + 1) & mask) {
++    int i = m->slot[h] - 1;
++    if (i < 0) return -1;
++    if (sp_streq(m->key[i], k)) return i;
++  }
++}
++/* Index key i, growing the index to keep it at most half full. */
++static void sd_index(SdMap *m, int i) {
++  if (2 * m->n > m->nslots) {
++    int nslots = m->nslots ? m->nslots * 2 : 128;
++    while (2 * m->n > nslots) nslots *= 2;
++    free(m->slot);
++    m->slot = sp_xcalloc((size_t)nslots, sizeof *m->slot);
++    m->nslots = nslots;
++    for (int j = 0; j < m->n; j++) if (j != i) sd_index(m, j);
++  }
++  unsigned mask = (unsigned)m->nslots - 1;
++  unsigned h = sd_hash(m->key[i]) & mask;
++  while (m->slot[h]) h = (h + 1) & mask;
++  m->slot[h] = i + 1;
+ }
+ static int sd_get(const SdMap *m, const char *k) {
+   int i = k ? sd_find(m, k) : -1;
+@@ -787,12 +817,13 @@ static void sd_or(SdMap *m, const char *k, int mask) {
+     i = m->n++;
+     m->key[i] = sp_xstrdup(k);
+     m->val[i] = 0;
++    sd_index(m, i);
+   }
+   if ((m->val[i] | mask) != m->val[i]) { m->val[i] |= (unsigned char)mask; g_sd.changed = 1; }
+ }
+ static void sd_free_map(SdMap *m) {
+   for (int i = 0; i < m->n; i++) free(m->key[i]);
+-  free(m->key); free(m->val);
++  free(m->key); free(m->val); free(m->slot);
+   memset(m, 0, sizeof *m);
+ }
+ 
+-- 
+2.51.1
+

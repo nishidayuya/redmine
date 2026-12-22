@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Builds Spinel with the patches in spinel/spinel-patches applied, and prints
+# the directory of its spinel and spin.
+#
+# Like the roundhouse patches (spinel/build-roundhouse), they are used for the
+# experiment of building Redmine with Spinel only, and not part of the Dev
+# Container image. spinel/bin/spin and spinel/bin/spinel run the patched ones,
+# so put spinel/bin at the head of PATH to use them in place of the installed
+# ones.
+#
+# Spinel is checked out at SPINEL_COMMIT, the commit the Dev Container
+# installs (.devcontainer/Dockerfile), and the patches are applied in order.
+# It is installed under ${XDG_CACHE_HOME:-$HOME/.cache}/redmine-spinel, keyed
+# by the commit and the patches, so it is built again only when either
+# changes.
+#
+# Building takes about 10 minutes.
+
+set -euo pipefail
+
+SPINEL_COMMIT=bdd41929e3387e697435bb271e22d363f0249490
+
+spinel_path="$(cd "$(dirname "$0")" && pwd)"
+patches_path="${spinel_path}/spinel-patches"
+cache_path="${XDG_CACHE_HOME:-${HOME}/.cache}/redmine-spinel"
+
+key="$(
+  {
+    echo "${SPINEL_COMMIT}"
+    cat "${patches_path}"/*.patch
+  } | sha256sum | cut -c1-16
+)"
+build_path="${cache_path}/spinel-${key}"
+prefix_path="${build_path}/prefix"
+spinel_dir_path="${prefix_path}/lib/spinel"
+
+if [ -x "${spinel_dir_path}/spinel" ] && [ -x "${spinel_dir_path}/spin" ]; then
+  echo "${spinel_dir_path}"
+  exit 0
+fi
+
+source_path="${build_path}/src"
+rm -rf "${source_path}" "${prefix_path}"
+mkdir -p "${source_path}"
+git -C "${source_path}" init -q
+git -C "${source_path}" fetch -q --depth 1 \
+  https://github.com/matz/spinel.git "${SPINEL_COMMIT}"
+git -C "${source_path}" checkout -q FETCH_HEAD
+for patch_path in "${patches_path}"/*.patch; do
+  echo "Applying ${patch_path##*/}" >&2
+  git -C "${source_path}" apply "${patch_path}"
+done
+
+(cd "${source_path}" && make deps && make && make install PREFIX="${prefix_path}") >&2
+rm -rf "${source_path}"
+
+echo "${spinel_dir_path}"

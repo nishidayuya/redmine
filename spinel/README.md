@@ -37,6 +37,23 @@ either changes. roundhouse is checked out at the commit that
 `.devcontainer/Dockerfile` installs; keep `ROUNDHOUSE_COMMIT` in
 `build-roundhouse` in step with it.
 
+## Patched Spinel
+
+`spinel-patches/` holds fixes of Spinel that the experiment needs, applied in
+the order of their names:
+
+1. `0001-rbs-seed-taint-hash-index.patch`: looks the names of the RBS seed
+   taint up through a hash table. Its linear search made the step quadratic:
+   Redmine's project spent more than 55 minutes there, and less than 5 minutes
+   with the fix.
+
+`spinel/bin/spin` and `spinel/bin/spinel` run Spinel with the patches,
+building and installing it on their first run (about 6 minutes, with
+`spinel/build-spinel`) under `${XDG_CACHE_HOME:-$HOME/.cache}/redmine-spinel`,
+keyed by the Spinel commit and the patches, as for roundhouse. Spinel is
+checked out at the commit that `.devcontainer/Dockerfile` installs; keep
+`SPINEL_COMMIT` in `build-spinel` in step with it.
+
 ## Converting and building
 
 `spinel/build` converts the committed Redmine with the patched roundhouse and

@@ -580,6 +580,7 @@
 
   .mobile-hide {display:none;}
   .mobile-show {display:initial;}
+  p.mobile-show {display:block;}
 
   /* Contextual Buttons */
 

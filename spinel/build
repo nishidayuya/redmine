@@ -11,7 +11,10 @@
 # - tmp/spinel/app: the committed tree (git archive HEAD), with db/schema.rb,
 #   Gemfile.lock and Gemfile.local of the working tree, which git ignores
 #   and which roundhouse reads (the schema, and the gems to convert from
-#   their source).
+#   their source). Without the tests: roundhouse converts them too, which
+#   takes much of the conversion, and the gems only they require (webrick)
+#   are then loaded into the application. spin build compiles the
+#   application only.
 # - tmp/spinel/out: the converted Spinel project.
 #
 # Converting takes about 25 minutes.
@@ -28,7 +31,7 @@ convert() {
   rm -rf "${app_path}" "${out_path}"
   mkdir -p "${app_path}"
   git -C "${root_path}" archive HEAD | tar -x -C "${app_path}"
-  rm -rf "${app_path}/spinel"
+  rm -rf "${app_path}/spinel" "${app_path}/test"
   cp "${root_path}/db/schema.rb" "${app_path}/db/"
   cp "${root_path}/Gemfile.lock" "${app_path}/"
   if [ -f "${root_path}/Gemfile.local" ]; then

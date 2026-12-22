@@ -36,3 +36,17 @@ keyed by the roundhouse commit and the patches, so it runs again only when
 either changes. roundhouse is checked out at the commit that
 `.devcontainer/Dockerfile` installs; keep `ROUNDHOUSE_COMMIT` in
 `build-roundhouse` in step with it.
+
+## Converting and building
+
+`spinel/build` converts the committed Redmine with the patched roundhouse and
+builds the converted project with `spin`, in `tmp/spinel`:
+
+```sh
+spinel/build            # convert and build
+spinel/build convert    # convert only (about 25 minutes)
+spinel/build compile    # build the converted project only
+```
+
+It also fixes what roundhouse emits for a gem and Redmine's code cannot fix
+(see `patch_output`).

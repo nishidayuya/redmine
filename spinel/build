@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Converts the committed Redmine to a Spinel project with the patched
+# roundhouse (spinel/bin/roundhouse) and builds it with spin.
+#
+#   spinel/build            # convert and build
+#   spinel/build convert    # convert only
+#   spinel/build compile    # build the converted project only
+#
+# It works on tmp/spinel, which git ignores:
+#
+# - tmp/spinel/app: the committed tree (git archive HEAD), with db/schema.rb,
+#   Gemfile.lock and Gemfile.local of the working tree, which git ignores
+#   and which roundhouse reads (the schema, and the gems to convert from
+#   their source).
+# - tmp/spinel/out: the converted Spinel project.
+#
+# Converting takes about 25 minutes.
+
+set -euo pipefail
+
+root_path="$(cd "$(dirname "$0")/.." && pwd)"
+work_path="${root_path}/tmp/spinel"
+app_path="${work_path}/app"
+out_path="${work_path}/out"
+export PATH="${root_path}/spinel/bin:${PATH}"
+
+convert() {
+  rm -rf "${app_path}" "${out_path}"
+  mkdir -p "${app_path}"
+  git -C "${root_path}" archive HEAD | tar -x -C "${app_path}"
+  rm -rf "${app_path}/spinel"
+  cp "${root_path}/db/schema.rb" "${app_path}/db/"
+  cp "${root_path}/Gemfile.lock" "${app_path}/"
+  if [ -f "${root_path}/Gemfile.local" ]; then
+    cp "${root_path}/Gemfile.local" "${app_path}/"
+  fi
+
+  # --survey --allow-unsupported: record the constructs roundhouse cannot
+  # convert, and write the project anyway.
+  # ROUNDHOUSE_OBSERVE_SHAPES=0: do not ingest the app once more, without
+  # --survey, to observe what some gems do at boot; that ingest stops at the
+  # first construct it cannot convert.
+  (cd "${app_path}" &&
+    ROUNDHOUSE_OBSERVE_SHAPES=0 roundhouse --target spinel --survey --allow-unsupported -o "${out_path}" .)
+
+  patch_output
+}
+
+# Fixes of the converted project that cannot be made in Redmine's code.
+patch_output() {
+  # addressable reads RbConfig::LIMITS through `require "rbconfig/sizeof"`,
+  # which Spinel cannot resolve, falling back to the value it computes.
+  ruby -e '
+    path = ARGV[0]
+    source = File.read(path)
+    pattern = /    LARGEST_PORT = begin\n.*?    end \|\| (\(1 << 0\.size \* 8 - 2\) - 1)\n/m
+    exit unless source.match?(pattern)
+
+    File.write(path, source.sub(pattern) { "    LARGEST_PORT = #{$1}\n" })
+  ' "${out_path}/app/models/addressable/uri.rb"
+}
+
+compile() {
+  (cd "${out_path}" && CC=clang spin build)
+}
+
+case "${1:-all}" in
+  convert) convert ;;
+  compile) compile ;;
+  all) convert && compile ;;
+  *) echo "usage: $0 [convert|compile]" >&2; exit 2 ;;
+esac

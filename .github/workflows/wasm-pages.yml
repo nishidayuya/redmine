@@ -1,0 +1,87 @@
+# Builds Redmine on WebAssembly (see wasm/README.md) and publishes public/wasm
+# on GitHub Pages. Run it by hand; it needs GitHub Pages enabled with GitHub
+# Actions as its source, and the branch allowed to deploy to the github-pages
+# environment.
+name: Redmine on WebAssembly
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wasm-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Configure the database for precompiling the assets
+        run: |
+          cat > config/database.yml <<EOF
+          production:
+            adapter: sqlite3
+            database: db/production.sqlite3
+          EOF
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0'
+          bundler-cache: true
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Install Rust for WebAssembly and wasi-vfs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rustup target add wasm32-wasip1
+          gh release download v0.6.3 --repo kateinoigakukun/wasi-vfs \
+            --pattern 'wasi-vfs-cli-x86_64-unknown-linux-gnu.zip' --dir "$RUNNER_TEMP"
+          unzip -q "$RUNNER_TEMP/wasi-vfs-cli-x86_64-unknown-linux-gnu.zip" -d "$RUNNER_TEMP/bin"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      # Building Ruby, its dependencies and the extensions for WebAssembly takes
+      # most of the time.
+      - uses: actions/cache@v6
+        with:
+          path: wasm/build
+          key: wasm-build-${{ hashFiles('Gemfile', 'wasm/Gemfile', 'config/wasmify.yml', 'wasm/build_ruby.rb', 'wasm/*.c', 'wasm/*.h', 'wasm/config.site') }}
+          restore-keys: wasm-build-
+
+      - name: Build
+        run: ruby wasm/build.rb
+
+      - name: Add an index page
+        run: |
+          cat > public/wasm/index.html <<'EOF'
+          <!DOCTYPE html>
+          <meta charset="utf-8">
+          <meta http-equiv="refresh" content="0; url=redmine.html">
+          <title>Redmine on WebAssembly</title>
+          <a href="redmine.html">Redmine on WebAssembly</a>
+          EOF
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: public/wasm
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-26.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}redmine.html
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

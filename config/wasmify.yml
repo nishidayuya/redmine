@@ -1,0 +1,23 @@
+# Settings of wasmify-rails for building ruby.wasm with the gems of Redmine,
+# used by wasm/build_ruby.rb. See wasm/README.md.
+
+ruby_version: "4.0"
+
+# Gems of the bundle that are left out of ruby.wasm, because Ruby's own default
+# gems of the same names, built into ruby.wasm, are used instead (nio4r has a
+# stub in wasmify-rails). Bundled gems, such as bigdecimal and racc, are not
+# built into ruby.wasm, so they must not be listed here.
+exclude_gems:
+  - date
+  - erb
+  - io-console
+  - json
+  - nio4r
+  - openssl
+  - prism
+  - psych
+  - strscan
+
+# Gems that are packed without building their extensions.
+ignore_gem_extensions:
+  - websocket-driver

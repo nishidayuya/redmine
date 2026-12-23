@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Redmine on WebAssembly</title>
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+    }
+    body {
+      font-family: sans-serif;
+    }
+    #boot {
+      box-sizing: border-box;
+      height: 100%;
+      padding: 2em;
+      display: flex;
+      flex-direction: column;
+      gap: 1em;
+    }
+    #output {
+      flex: 1;
+      overflow: auto;
+      margin: 0;
+      padding: 0.5em;
+      background: #f6f6f6;
+      font-size: 0.8em;
+    }
+    #redmine {
+      display: none;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    body.ready #boot {
+      display: none;
+    }
+    body.ready #redmine {
+      display: block;
+    }
+  </style>
+  <script type="module" src="redmine.js"></script>
+</head>
+<body>
+  <div id="boot">
+    <h1>Redmine on WebAssembly</h1>
+    <p>Redmine runs in this browser with ruby.wasm and PGlite. The first start downloads about 60 MB and takes a while.</p>
+    <p id="status">Starting...</p>
+    <pre id="output"></pre>
+  </div>
+  <iframe id="redmine" title="Redmine"></iframe>
+</body>
+</html>

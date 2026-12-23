@@ -9,7 +9,7 @@
 #   ruby    Build ruby.wasm with the gems of Redmine (tmp/wasm/ruby.wasm).
 #   assets  Precompile the assets into public/assets.
 #   pack    Pack Redmine into ruby.wasm (tmp/wasm/redmine.wasm, compressed into
-#           public/wasm/redmine.wasm.gz), and copy the assets
+#           public/wasm/redmine.wasm.xz), and copy the assets
 #           (public/wasm/assets).
 #   js      Bundle the JavaScript and copy PGlite into public/wasm.
 #   db      Create the initial database (public/wasm/redmine-db.tar.gz).
@@ -17,7 +17,6 @@
 require 'fileutils'
 require 'open3'
 require 'pathname'
-require 'zlib'
 
 ROOT_PATH = Pathname(__dir__).parent.expand_path
 WASM_PATH = ROOT_PATH / 'wasm'
@@ -100,12 +99,13 @@ end
 def pack
   stage
   run(*%W[wasi-vfs pack #{RUBY_WASM_PATH} --dir #{STAGE_PATH}::/rails -o #{REDMINE_WASM_PATH}])
-  # Compressed to about a third. The browser decompresses it itself (see
-  # wasm/src/worker.js), since static hosts do not all compress responses.
+  # Compressed with xz to about a quarter, which browsers cannot decompress by
+  # themselves, nor accept as a Content-Encoding: wasm/src/worker.js does.
+  # xz-embedded, which it uses, supports CRC32 but not all integrity checks.
   OUTPUT_PATH.mkpath
-  (OUTPUT_PATH / 'redmine.wasm').delete if (OUTPUT_PATH / 'redmine.wasm').exist?
-  Zlib::GzipWriter.open((OUTPUT_PATH / 'redmine.wasm.gz').to_s, Zlib::BEST_COMPRESSION) do |gzip|
-    REDMINE_WASM_PATH.open('rb') {|file| IO.copy_stream(file, gzip)}
+  %w[redmine.wasm redmine.wasm.gz].each {|name| (OUTPUT_PATH / name).delete if (OUTPUT_PATH / name).exist?}
+  (OUTPUT_PATH / 'redmine.wasm.xz').open('wb') do |file|
+    system(*%W[xz -9e -T0 --check=crc32 -c #{REDMINE_WASM_PATH}], out: file, exception: true)
   end
   FileUtils.rm_rf(OUTPUT_PATH / 'assets')
   FileUtils.cp_r(ROOT_PATH / ASSETS_PATH, OUTPUT_PATH / 'assets')

@@ -19,14 +19,15 @@ on `file://` URLs, nor over plain HTTP on hosts other than `localhost`. Only
 
 Sign in as `admin` with the password `admin`; Redmine then asks to change it.
 
-The first start downloads about 80 MB (`redmine.wasm.gz`, PGlite and the initial
+The first start downloads about 60 MB (`redmine.wasm.xz`, PGlite and the initial
 database).
 
 ## How it works
 
 - `public/wasm/redmine.html` starts a Web Worker (`src/worker.js`). The worker
-  opens the PGlite database kept in IndexedDB, loads `redmine.wasm.gz`
-  (ruby.wasm with the gems and the application packed in, compressed), and boots Redmine with
+  opens the PGlite database kept in IndexedDB, loads `redmine.wasm.xz`
+  (ruby.wasm with the gems and the application packed in, compressed with xz
+  and decompressed with xz-decompress), and boots Redmine with
   `config/wasm/boot.rb`, in the `wasm` Rails environment
   (`config/environments/wasm.rb`).
 - A service worker (`src/sw.js`) receives the requests for
@@ -54,7 +55,7 @@ database).
 
 ## Building
 
-Requirements: Ruby (the version of the Dev Container), Node.js,
+Requirements: Ruby (the version of the Dev Container), Node.js, xz,
 [wasi-vfs](https://github.com/kateinoigakukun/wasi-vfs) and Rust with its
 `wasm32-wasip1` target (`rustup target add wasm32-wasip1`) on the `PATH`. The
 `ruby` step downloads the WASI SDK and other tools from GitHub, Ruby from
@@ -71,7 +72,7 @@ runs every step; give step names to run some of them:
 |----------|-------------------------------------|--------------------------------------------------|
 | `ruby`   | `tmp/wasm/ruby.wasm`                | Takes about 30 minutes the first time.           |
 | `assets` | `public/assets`                     | `bin/rails assets:precompile`                    |
-| `pack`   | `public/wasm/redmine.wasm.gz`, `assets` | Packs `app`, `config`, `db`, `lib`, `public`. |
+| `pack`   | `public/wasm/redmine.wasm.xz`, `assets` | Packs `app`, `config`, `db`, `lib`, `public`. |
 | `js`     | `public/wasm/*.js`, PGlite files    | Bundles `src` with esbuild.                      |
 | `db`     | `public/wasm/redmine-db.tar.gz`     | `REDMINE_LANG` sets the language of the data.    |
 

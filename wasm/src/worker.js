@@ -9,6 +9,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { initRedmineVM, registerPGlite, requestHandler } from "./vm.js";
 import { loadFiles, syncFiles } from "./file_store.js";
+import { XzReadableStream } from "xz-decompress";
 
 const DATABASE_NAME = "redmine";
 const baseURL = new URL("./", self.location.href);
@@ -38,16 +39,14 @@ const openDatabase = async () => {
   });
 };
 
-// Fetches redmine.wasm.gz and compiles it while decompressing it. A server may
-// have decompressed it already, if it sent it with Content-Encoding: gzip.
+// Fetches redmine.wasm.xz and compiles it while decompressing it.
 const compileRedmine = async () => {
-  const response = await fetch(new URL("redmine.wasm.gz", baseURL));
-  if (!response.ok) throw new Error(`Failed to load redmine.wasm.gz: ${response.status}`);
-  const body = response.headers.get("Content-Encoding")?.includes("gzip")
-    ? response.body
-    : response.body.pipeThrough(new DecompressionStream("gzip"));
+  const response = await fetch(new URL("redmine.wasm.xz", baseURL));
+  if (!response.ok) throw new Error(`Failed to load redmine.wasm.xz: ${response.status}`);
   return WebAssembly.compileStreaming(
-    new Response(body, { headers: { "Content-Type": "application/wasm" } }),
+    new Response(new XzReadableStream(response.body), {
+      headers: { "Content-Type": "application/wasm" },
+    }),
   );
 };
 
@@ -55,7 +54,7 @@ const boot = async () => {
   const db = await openDatabase();
   registerPGlite(db);
 
-  progress("Loading Redmine (redmine.wasm.gz)...");
+  progress("Loading Redmine (redmine.wasm.xz)...");
   const module = await compileRedmine();
 
   progress("Loading the files...");

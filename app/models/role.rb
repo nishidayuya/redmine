@@ -43,11 +43,6 @@ class Role < ApplicationRecord
     ['own', :label_issues_visibility_own]
   ]
 
-  TIME_ENTRIES_VISIBILITY_OPTIONS = [
-    ['all', :label_time_entries_visibility_all],
-    ['own', :label_time_entries_visibility_own]
-  ]
-
   USERS_VISIBILITY_OPTIONS = [
     ['all', :label_users_visibility_all],
     ['members_of_visible_projects', :label_users_visibility_members_of_visible_projects]
@@ -59,8 +54,6 @@ class Role < ApplicationRecord
     compare = (args.first == true ? 'not' : '')
     where("#{compare} builtin = 0")
   end)
-
-  belongs_to :default_time_entry_activity, :class_name => 'TimeEntryActivity'
 
   before_destroy :check_deletable
   has_many :workflow_rules, :dependent => :delete_all
@@ -90,10 +83,6 @@ class Role < ApplicationRecord
     :users_visibility,
     :in => USERS_VISIBILITY_OPTIONS.collect(&:first),
     :if => lambda {|role| role.respond_to?(:users_visibility) && role.users_visibility_changed?})
-  validates_inclusion_of(
-    :time_entries_visibility,
-    :in => TIME_ENTRIES_VISIBILITY_OPTIONS.collect(&:first),
-    :if => lambda {|role| role.respond_to?(:time_entries_visibility) && role.time_entries_visibility_changed?})
 
   safe_attributes(
     'name',
@@ -101,13 +90,11 @@ class Role < ApplicationRecord
     'position',
     'issues_visibility',
     'users_visibility',
-    'time_entries_visibility',
     'all_roles_managed',
     'managed_role_ids',
     'permissions',
     'permissions_all_trackers',
-    'permissions_tracker_ids',
-    'default_time_entry_activity_id'
+    'permissions_tracker_ids'
   )
 
   # Copies attributes from another role, arg can be an id or a Role

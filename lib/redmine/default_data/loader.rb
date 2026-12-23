@@ -70,9 +70,6 @@ module Redmine
                   :save_queries,
                   :view_gantt,
                   :view_calendar,
-                  :log_time,
-                  :view_time_entries,
-                  :export_time_entries,
                   :view_files,
                   :manage_files
                 ]
@@ -89,9 +86,6 @@ module Redmine
                   :save_queries,
                   :view_gantt,
                   :view_calendar,
-                  :log_time,
-                  :view_time_entries,
-                  :export_time_entries,
                   :view_files
                 ]
               )
@@ -102,14 +96,11 @@ module Redmine
                                                             :save_queries,
                                                             :view_gantt,
                                                             :view_calendar,
-                                                            :view_time_entries,
-                                                            :export_time_entries,
                                                             :view_files]
 
             Role.anonymous.update_attribute :permissions, [:view_issues,
                                                            :view_gantt,
                                                            :view_calendar,
-                                                           :view_time_entries,
                                                            :view_files]
 
             # Issue statuses
@@ -184,9 +175,6 @@ module Redmine
             IssuePriority.create!(:name => l(:default_priority_urgent), :position => 4)
             IssuePriority.create!(:name => l(:default_priority_immediate), :position => 5)
 
-            TimeEntryActivity.create!(:name => l(:default_activity_design), :position => 1)
-            TimeEntryActivity.create!(:name => l(:default_activity_development), :position => 2)
-
             # Issue queries
             IssueQuery.create!(
               :name => l(:label_assigned_to_me_issues),
@@ -250,19 +238,6 @@ module Redmine
                   'status' => {:operator => '=', :values => ['1']},
                   'id' => {:operator => '=', :values => ['bookmarks']}
                 },
-              :visibility => Query::VISIBILITY_PUBLIC
-            )
-
-            # Time entry queries
-            TimeEntryQuery.create!(
-              :name => l(:label_spent_time),
-              :filters =>
-                {
-                  'spent_on' => {:operator => '*', :values => ['']},
-                  'user_id' => {:operator => '=', :values => ['me']}
-                },
-              :sort_criteria => [['spent_on', 'desc']],
-              :options => {:totalable_names => [:hours]},
               :visibility => Query::VISIBILITY_PUBLIC
             )
           end

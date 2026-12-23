@@ -39,7 +39,7 @@ module QueriesHelper
         group = :field_assigned_to
       elsif field_options[:type] == :date_past || field_options[:type] == :date
         group = :label_date
-      elsif %w(estimated_hours spent_time).include?(field)
+      elsif field == 'estimated_hours'
         group = :label_time_tracking
       elsif %w(attachment attachment_description).include?(field)
         group = :label_attachment
@@ -193,7 +193,7 @@ module QueriesHelper
   def total_tag(column, value)
     label = content_tag('span', "#{column.caption}:")
     value =
-      if [:hours, :spent_hours, :total_spent_hours, :estimated_hours, :total_estimated_hours, :estimated_remaining_hours].include? column.name
+      if [:hours, :estimated_hours, :total_estimated_hours, :estimated_remaining_hours].include? column.name
         format_hours(value)
       elsif column.is_a?(QueryCustomFieldColumn)
         format_object(value, thousands_delimiter: column.custom_field.thousands_delimiter?)
@@ -278,10 +278,6 @@ module QueriesHelper
           :class => value.css_classes_for(item))
       when :hours, :estimated_hours, :total_estimated_hours, :estimated_remaining_hours
         format_hours(value)
-      when :spent_hours
-        value > 0 ? link_to(format_hours(value), project_time_entries_path(item.project, :issue_id => "#{item.id}")) : ''
-      when :total_spent_hours
-        value > 0 ? link_to(format_hours(value), project_time_entries_path(item.project, :issue_id => "~#{item.id}")) : ''
       when :attachments
         value.to_a.map {|a| format_object(a)}.join(" ").html_safe
       when :watcher_users
@@ -319,11 +315,7 @@ module QueriesHelper
         when 'IssueRelation'
           value.to_s(object)
         when 'Issue'
-          if object.is_a?(TimeEntry)
-            value.visible? ? "#{value.tracker} ##{value.id}: #{value.subject}" : "##{value.id}"
-          else
-            value.id
-          end
+          value.id
         else
           value
         end

@@ -35,7 +35,6 @@ class DefaultDataTest < ActiveSupport::TestCase
     clear_data
     assert Redmine::DefaultData::Loader::load('en')
     assert IssuePriority.exists?
-    assert TimeEntryActivity.exists?
     assert WorkflowTransition.exists?
     assert Query.exists?
   end
@@ -46,7 +45,6 @@ class DefaultDataTest < ActiveSupport::TestCase
       begin
         assert Redmine::DefaultData::Loader::load(lang, :workflow => false)
         assert IssuePriority.exists?
-        assert TimeEntryActivity.exists?
         assert Query.exists?
       rescue ActiveRecord::RecordInvalid => e
         assert false, ":#{lang} default data is invalid (#{e.message})."

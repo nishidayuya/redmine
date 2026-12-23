@@ -29,12 +29,12 @@ class Redmine::Views::LabelledFormBuilderTest < Redmine::HelperTest
   end
 
   def test_hours_field_should_display_formatted_value_if_valid
-    entry = TimeEntry.new(:hours => '2.5')
-    entry.validate
+    issue = Issue.new(:estimated_hours => '2.5')
+    issue.validate
 
     with_settings :timespan_format => 'minutes' do
-      labelled_form_for(entry) do |f|
-        field_html = f.hours_field(:hours)
+      labelled_form_for(issue) do |f|
+        field_html = f.hours_field(:estimated_hours)
         assert_include 'value="2:30"', field_html
         assert_include 'placeholder="h:mm"', field_html
       end
@@ -42,12 +42,12 @@ class Redmine::Views::LabelledFormBuilderTest < Redmine::HelperTest
   end
 
   def test_hours_field_should_not_have_placeholder_if_timespan_format_is_decimal
-    entry = TimeEntry.new(:hours => '2.5')
-    entry.validate
+    issue = Issue.new(:estimated_hours => '2.5')
+    issue.validate
 
     with_settings :timespan_format => 'decimal' do
-      labelled_form_for(entry) do |f|
-        field_html = f.hours_field(:hours)
+      labelled_form_for(issue) do |f|
+        field_html = f.hours_field(:estimated_hours)
         assert_include 'value="2.50"', field_html
         assert_not_include 'placeholder', field_html
       end
@@ -55,11 +55,11 @@ class Redmine::Views::LabelledFormBuilderTest < Redmine::HelperTest
   end
 
   def test_hours_field_should_display_entered_value_if_invalid
-    entry = TimeEntry.new(:hours => '2.z')
-    entry.validate
+    issue = Issue.new(:estimated_hours => '2.z')
+    issue.validate
 
-    labelled_form_for(entry) do |f|
-      assert_include 'value="2.z"', f.hours_field(:hours)
+    labelled_form_for(issue) do |f|
+      assert_include 'value="2.z"', f.hours_field(:estimated_hours)
     end
   end
 

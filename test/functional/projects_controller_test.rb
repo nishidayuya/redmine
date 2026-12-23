@@ -882,15 +882,6 @@ class ProjectsControllerTest < Redmine::ControllerTest
     end
   end
 
-  def test_show_should_spent_and_estimated_time
-    @request.session[:user_id] = 1
-    get(:show, :params => {:id => 'ecookbook'})
-    assert_select 'div.spent_time.box>ul' do
-      assert_select '>li:nth-child(1)', :text => 'Estimated time: 203:30 hours'
-      assert_select '>li:nth-child(2)', :text => 'Spent time: 162:54 hours'
-    end
-  end
-
   def test_settings
     @request.session[:user_id] = 2 # manager
     get(:settings, :params => {:id => 1})
@@ -1225,11 +1216,11 @@ class ProjectsControllerTest < Redmine::ControllerTest
     get(:settings, :params => {:id => project.id})
     assert_response :forbidden
 
-    role.add_permission! :manage_project_activities
+    role.add_permission! :manage_categories
     get(:settings, :params => {:id => project.id})
     assert_response :success
     assert_select 'a[id^=tab-]', 1
-    assert_select 'a#tab-activities'
+    assert_select 'a#tab-categories'
   end
 
   def test_settings_should_not_display_custom_fields_not_visible_for_user

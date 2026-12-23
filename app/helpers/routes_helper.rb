@@ -52,32 +52,6 @@ module RoutesHelper
     project ? project_gantt_path(project, *) : issues_gantt_path(*)
   end
 
-  def _time_entries_path(project, issue, *)
-    if project
-      project_time_entries_path(project, *)
-    else
-      time_entries_path(*)
-    end
-  end
-
-  def _report_time_entries_path(project, issue, *)
-    if project
-      report_project_time_entries_path(project, *)
-    else
-      report_time_entries_path(*)
-    end
-  end
-
-  def _new_time_entry_path(project, issue, *)
-    if issue
-      new_issue_time_entry_path(issue, *)
-    elsif project
-      new_project_time_entry_path(project, *)
-    else
-      new_time_entry_path(*)
-    end
-  end
-
   # Returns the path to bulk update issues or to issue path
   # if only one issue is selected for bulk update
   def _bulk_update_issues_path(issue, *)

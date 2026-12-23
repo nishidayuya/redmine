@@ -123,7 +123,7 @@ class CustomField < ApplicationRecord
       new_enumeration.attributes = e.attributes.except('id')
     end
     self.default_value = nil if custom_field.enumerations.any?
-    if %w(IssueCustomField TimeEntryCustomField ProjectCustomField VersionCustomField).include?(self.class.name)
+    if %w(IssueCustomField ProjectCustomField VersionCustomField).include?(self.class.name)
       self.role_ids = custom_field.role_ids.dup
     end
     if self.is_a?(IssueCustomField)

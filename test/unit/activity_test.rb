@@ -105,16 +105,6 @@ class ActivityTest < ActiveSupport::TestCase
     assert_equal issue, journal.event_group
   end
 
-  def test_event_group_for_issue_time_entry
-    time = TimeEntry.where(:issue_id => 1).first
-    assert_equal time.issue, time.event_group
-  end
-
-  def test_event_group_for_project_time_entry
-    time = TimeEntry.where(:issue_id => nil).first
-    assert_equal time, time.event_group
-  end
-
   class TestActivityProviderWithPermission
     def self.activity_provider_options
       {'test' => {:permission => :custom_permission}}

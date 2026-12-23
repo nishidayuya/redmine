@@ -30,7 +30,6 @@ module Redmine
       'issueswatched' => {:label => :label_watched_issues},
       'issuequery' => {:label => :label_issue_plural, :max_occurs => 3},
       'calendar' => {:label => :label_calendar},
-      'timelog' => {:label => :label_spent_time},
       'activity' => {:label => :label_activity}
     }
 

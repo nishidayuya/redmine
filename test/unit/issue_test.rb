@@ -2059,8 +2059,6 @@ class IssueTest < ActiveSupport::TestCase
     assert_equal 2, issue.project_id
     # Category changes
     assert_equal 4, issue.category_id
-    # Make sure time entries were move to the target project
-    assert_equal 2, issue.time_entries.first.project_id
   end
 
   def test_move_to_another_project_without_same_category
@@ -2158,34 +2156,6 @@ class IssueTest < ActiveSupport::TestCase
     assert_include(
       "Subtask ##{child.id} could not be moved to the new project: Tracker is not included in the list",
       parent.errors[:base])
-  end
-
-  def test_move_to_another_project_should_update_time_entries_activity
-    override = TimeEntryActivity.create!(:name => 'Design', :parent_id => 9, :project_id => 2)
-    issue = Issue.find(1)
-    assert_equal [9, 9], issue.time_entries.order(:id).pluck(:activity_id)
-
-    issue.project = Project.find(2)
-    assert issue.save
-    assert_equal [[2, override.id]] * 2, issue.time_entries.order(:id).pluck(:project_id, :activity_id)
-
-    issue.project = Project.find(1)
-    assert issue.save
-    assert_equal [[1, 9]] * 2, issue.time_entries.order(:id).pluck(:project_id, :activity_id)
-  end
-
-  def test_move_to_another_project_should_update_subtasks_time_entries_activity
-    override = TimeEntryActivity.create!(:name => 'Design', :parent_id => 9, :project_id => 2)
-    parent = Issue.generate!(:project_id => 1)
-    child = Issue.generate!(:project_id => 1, :parent_issue_id => parent.id)
-    time_entry = TimeEntry.generate!(:issue => child, :activity_id => 9)
-
-    parent.reload
-    parent.project = Project.find(2)
-    assert parent.save
-    time_entry.reload
-    assert_equal 2, time_entry.project_id
-    assert_equal override.id, time_entry.activity_id
   end
 
   def test_copy_to_the_same_project
@@ -2350,16 +2320,6 @@ class IssueTest < ActiveSupport::TestCase
   def test_issue_destroy
     Issue.find(1).destroy
     assert_nil Issue.find_by_id(1)
-    assert_nil TimeEntry.find_by_issue_id(1)
-  end
-
-  def test_destroy_should_delete_time_entries_custom_values
-    issue = Issue.generate!
-    time_entry = TimeEntry.generate!(:issue => issue, :custom_field_values => {10 => '1'})
-
-    assert_difference 'CustomValue.where(:customized_type => "TimeEntry").count', -1 do
-      assert issue.destroy
-    end
   end
 
   def test_destroy_should_delete_attachments_on_custom_values

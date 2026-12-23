@@ -21,8 +21,6 @@ module CustomFieldsHelper
   CUSTOM_FIELDS_TABS = [
     {:name => 'IssueCustomField', :partial => 'custom_fields/index',
      :label => :label_issue_plural},
-    {:name => 'TimeEntryCustomField', :partial => 'custom_fields/index',
-     :label => :label_spent_time},
     {:name => 'ProjectCustomField', :partial => 'custom_fields/index',
      :label => :label_project_plural},
     {:name => 'VersionCustomField', :partial => 'custom_fields/index',
@@ -31,8 +29,6 @@ module CustomFieldsHelper
      :label => :label_user_plural},
     {:name => 'GroupCustomField', :partial => 'custom_fields/index',
      :label => :label_group_plural},
-    {:name => 'TimeEntryActivityCustomField', :partial => 'custom_fields/index',
-     :label => TimeEntryActivity::OptionName},
     {:name => 'IssuePriorityCustomField', :partial => 'custom_fields/index',
      :label => IssuePriority::OptionName}
   ]

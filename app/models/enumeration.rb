@@ -24,13 +24,12 @@ class Enumeration < ApplicationRecord
 
   belongs_to :project
 
-  # The associations of IssuePriority and TimeEntryActivity.
-  # They are declared here, where they are of every enumeration, because
-  # roundhouse does not model the class-body declarations of a subclass of a
-  # model (an STI subclass) for the Spinel build. An enumeration of another kind
-  # has no rows of them.
+  # The association of IssuePriority.
+  # It is declared here, where it is of every enumeration, because roundhouse
+  # does not model the class-body declarations of a subclass of a model (an STI
+  # subclass) for the Spinel build. An enumeration of another kind has no rows
+  # of it.
   has_many :issues, :foreign_key => 'priority_id'
-  has_many :time_entries, :foreign_key => 'activity_id'
 
   acts_as_positioned :scope => [:project_id, :parent_id]
   acts_as_customizable

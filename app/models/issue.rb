@@ -39,7 +39,6 @@ class Issue < ApplicationRecord
   belongs_to :category, :class_name => 'IssueCategory'
 
   has_many :journals, :as => :journalized, :dependent => :destroy, :inverse_of => :journalized
-  has_many :time_entries, :dependent => :destroy
 
   has_many :relations_from, :class_name => 'IssueRelation', :foreign_key => 'issue_from_id', :dependent => :delete_all
   has_many :relations_to, :class_name => 'IssueRelation', :foreign_key => 'issue_to_id', :dependent => :delete_all
@@ -200,11 +199,6 @@ class Issue < ApplicationRecord
     end
   end
 
-  # Returns true if user or current user is allowed to log time on the issue
-  def time_loggable?(user=User.current)
-    user.allowed_to?(:log_time, project) && (Setting.timelog_accept_closed_issues? || !closed?)
-  end
-
   # Returns true if user or current user is allowed to edit or add notes to the issue
   def editable?(user=User.current)
     attributes_editable?(user) || notes_addable?(user)
@@ -285,8 +279,6 @@ class Issue < ApplicationRecord
     @invalid_tracker_id = nil
     @assignable_versions = nil
     @relations = nil
-    @spent_hours = nil
-    @total_spent_hours = nil
     @total_estimated_hours = nil
     @last_updated_by = nil
     @last_notes = nil
@@ -1192,21 +1184,6 @@ class Issue < ApplicationRecord
     @notify = arg
   end
 
-  # Returns the number of hours spent on this issue
-  def spent_hours
-    @spent_hours ||= time_entries.sum(:hours) || 0.0
-  end
-
-  # Returns the total number of hours spent on this issue and its descendants
-  def total_spent_hours
-    @total_spent_hours ||=
-      if leaf?
-        spent_hours
-      else
-        self_and_descendants.joins(:time_entries).sum("#{TimeEntry.table_name}.hours").to_f
-      end
-  end
-
   def total_estimated_hours
     if leaf?
       estimated_hours
@@ -1252,39 +1229,6 @@ class Issue < ApplicationRecord
           relations.select {|r| r.issue_from_id == issue.id || r.issue_to_id == issue.id}
         )
       end
-    end
-  end
-
-  # Preloads visible spent time for a collection of issues
-  def self.load_visible_spent_hours(issues, user=User.current)
-    if issues.any?
-      hours_by_issue_id = TimeEntry.visible(user).where(:issue_id => issues.map(&:id)).group(:issue_id).sum(:hours)
-      issues.each do |issue|
-        issue.instance_variable_set :@spent_hours, (hours_by_issue_id[issue.id] || 0.0)
-      end
-    end
-  end
-
-  # Preloads visible total spent time for a collection of issues
-  def self.load_visible_total_spent_hours(issues, user=User.current)
-    return if issues.empty?
-
-    if issues.all?(&:leaf?)
-      # None of the issues has subtasks, so the expensive nested set
-      # self-join can be skipped.
-      # Keep this query identical to the one in load_visible_spent_hours so
-      # that it is served from the query cache when both are called in the
-      # same request (e.g. IssuesController#show and #index).
-      hours_by_issue_id = TimeEntry.visible(user).
-        where(:issue_id => issues.map(&:id)).group(:issue_id).sum(:hours)
-    else
-      hours_by_issue_id = TimeEntry.visible(user).joins(:issue).
-        joins("JOIN #{Issue.table_name} parent ON parent.root_id = #{Issue.table_name}.root_id" +
-          " AND parent.lft <= #{Issue.table_name}.lft AND parent.rgt >= #{Issue.table_name}.rgt").
-        where("parent.id IN (?)", issues.map(&:id)).group("parent.id").sum(:hours)
-    end
-    issues.each do |issue|
-      issue.instance_variable_set :@total_spent_hours, (hours_by_issue_id[issue.id] || 0.0)
     end
   end
 
@@ -1761,14 +1705,6 @@ class Issue < ApplicationRecord
   end
 
   def after_project_change
-    # Update project_id and activity_id on related time entries
-    TimeEntry.where(:issue_id => id).distinct.pluck(:activity_id).each do |activity_id|
-      TimeEntry.where(:issue_id => id, :activity_id => activity_id).update_all(
-        :project_id => project_id,
-        :activity_id => TimeEntryActivity.activity_id_for_project(activity_id, project)
-      )
-    end
-
     # Delete issue relations
     unless Setting.cross_project_issue_relations?
       relations_from.clear

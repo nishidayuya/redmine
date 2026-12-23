@@ -77,23 +77,6 @@ module Redmine
           map.permission :manage_categories, {:projects => :settings, :issue_categories => [:index, :show, :new, :create, :edit, :update, :destroy]}, :require => :member
         end
 
-        map.project_module :time_tracking do |map|
-          map.permission :view_time_entries, {:timelog => [:index, :report, :show]}, :read => true
-          map.permission :log_time, {:timelog => [:new, :create]}, :require => :loggedin
-          map.permission :edit_time_entries,
-                         {:timelog => [:edit, :update, :destroy, :bulk_edit, :bulk_update]},
-                         :require => :member
-          map.permission :edit_own_time_entries,
-                         {:timelog => [:edit, :update, :destroy, :bulk_edit, :bulk_update]},
-                         :require => :loggedin
-          map.permission :manage_project_activities,
-                         {:projects => :settings, :project_enumerations => [:update, :destroy]},
-                         :require => :member
-          map.permission :log_time_for_other_users, :require => :member
-          map.permission :export_time_entries, {}, :read => true
-          map.permission :import_time_entries, {}
-        end
-
         map.project_module :files do |map|
           map.permission :view_files, {:files => :index, :versions => :download}, :read => true
           map.permission :manage_files, {:files => [:new, :create], :attachments => :upload}, :require => :loggedin
@@ -178,7 +161,6 @@ module Redmine
       Activity.map do |activity|
         activity.register :issues, :class_name => %w(Issue Journal)
         activity.register :files, :class_name => 'Attachment'
-        activity.register :time_entries, :default => false
       end
 
       Search.map do |search|

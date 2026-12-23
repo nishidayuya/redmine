@@ -34,9 +34,7 @@ module ProjectsHelper
                   :version_name => params[:version_name]}},
         {:name => 'categories', :action => :manage_categories,
          :partial => 'projects/settings/issue_categories',
-         :label => :label_issue_category_plural},
-        {:name => 'activities', :action => :manage_project_activities,
-         :partial => 'projects/settings/activities', :label => :label_time_tracking}
+         :label => :label_issue_category_plural}
       ]
     tabs.
       select {|tab| User.current.allowed_to?(tab[:action], @project)}.
@@ -140,12 +138,6 @@ module ProjectsHelper
         api.issue_category(:id => category.id, :name => category.name)
       end
     end if include_in_api_response?('issue_categories') && User.current.allowed_to?(:view_issues, project)
-
-    api.array :time_entry_activities do
-      project.activities.each do |activity|
-        api.time_entry_activity(:id => activity.id, :name => activity.name)
-      end
-    end if include_in_api_response?('time_entry_activities') && User.current.allowed_to?(:view_time_entries, project)
 
     api.array :enabled_modules do
       project.enabled_modules.each do |enabled_module|

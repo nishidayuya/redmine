@@ -453,7 +453,7 @@ class CustomFieldTest < ActiveSupport::TestCase
   end
 
   def test_copy_from_should_copy_roles
-    %w(IssueCustomField TimeEntryCustomField ProjectCustomField VersionCustomField).each do |klass_name|
+    %w(IssueCustomField ProjectCustomField VersionCustomField).each do |klass_name|
       klass = klass_name.constantize
       custom_field = klass.new(:name => klass_name, :role_ids => [1, 2, 3, 4, 5])
       copy = klass.new.copy_from(custom_field)

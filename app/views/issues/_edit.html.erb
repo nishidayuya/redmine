@@ -1,6 +1,6 @@
 <%= labelled_form_for @issue, :html => {:id => 'issue-form', :multipart => true} do |f| %>
     <%= call_hook(:view_issues_edit_top, { :issue => @issue, :form => f }) %>
-    <%= error_messages_for 'issue', 'time_entry' %>
+    <%= error_messages_for 'issue' %>
     <%= render :partial => 'conflict' if @conflict %>
     <div class="box">
     <% if @issue.attributes_editable? %>
@@ -9,24 +9,6 @@
         <%= render :partial => 'form', :locals => {:f => f} %>
         </div>
         </fieldset>
-    <% end %>
-    <% if @issue.time_loggable? %>
-        <fieldset class="tabular" id="log_time"><legend><%= l(:button_log_time) %></legend>
-        <%= labelled_fields_for :time_entry, @time_entry do |time_entry| %>
-        <div class="splitcontent">
-        <div class="splitcontentleft">
-        <p><%= time_entry.hours_field :hours, :size => 6, :label => :label_spent_time %> <%= l(:field_hours) %></p>
-        </div>
-        <div class="splitcontentright">
-        <p><%= time_entry.select :activity_id, activity_collection_for_select_options %></p>
-        </div>
-        </div>
-        <p><%= time_entry.text_field :comments, :size => 60 %></p>
-        <% @time_entry.editable_custom_field_values.each do |value| %>
-          <%= custom_field_form_field :time_entry, value, :wiki_toolbar => true, :preview_url => preview_issue_path(:project_id => @project, :issue_id => @issue) %>
-        <% end %>
-        <% end %>
-    </fieldset>
     <% end %>
     <% if @issue.notes_addable? %>
       <fieldset id="add_notes"><legend><%= l(:field_notes) %></legend>

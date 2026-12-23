@@ -92,14 +92,6 @@ class Redmine::ApiTest::ProjectsTest < Redmine::ApiTest::Base
     assert_select 'trackers', 0
   end
 
-  test "GET /projects.xml with include=time_entry_activities should return activities" do
-    get '/projects.xml?include=time_entry_activities'
-    assert_response :success
-    assert_equal 'application/xml', @response.media_type
-
-    assert_select 'time_entry_activities[type=array] time_entry_activity[id="10"][name=Development]'
-  end
-
   test "GET /projects.xml with include=time_entry_activities without view_time_entries permission should not return activities" do
     Role.anonymous.remove_permission! :view_time_entries
     get '/projects.xml?include=time_entry_activities'
@@ -195,14 +187,6 @@ class Redmine::ApiTest::ProjectsTest < Redmine::ApiTest::Base
     assert_equal 'application/xml', @response.media_type
 
     assert_select 'issue_categories', 0
-  end
-
-  test "GET /projects/:id.xml with include=time_entry_activities should return activities" do
-    get '/projects/1.xml?include=time_entry_activities'
-    assert_response :success
-    assert_equal 'application/xml', @response.media_type
-
-    assert_select 'time_entry_activities[type=array] time_entry_activity[id="10"][name=Development]'
   end
 
   test "GET /projects/:id.xml with include=time_entry_activities without view_time_entries permission should not return activities" do

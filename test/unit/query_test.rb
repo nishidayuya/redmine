@@ -539,32 +539,6 @@ class QueryTest < ActiveSupport::TestCase
     find_issues_with_query(query)
   end
 
-  def test_time_entry_operator_is_on_issue_parent_id_should_accept_comma_separated_values
-    issue1 = Issue.generate!(project_id: 'ecookbook', parent_id: 2)
-    entry1 = TimeEntry.generate!(issue: issue1)
-    issue2 = Issue.generate!(project_id: 'ecookbook', parent_id: 5)
-    entry2 = TimeEntry.generate!(issue: issue2)
-
-    query = TimeEntryQuery.new(:name => '_')
-    query.add_filter("issue.parent_id", '=', ['2,5'])
-    entries = TimeEntry.where(query.statement).to_a
-    assert_equal 2, entries.size
-    assert_equal [entry1.id, entry2.id].sort, entries.map(&:id).sort
-  end
-
-  def test_time_entry_contains_operator_is_on_issue_parent_id
-    issue1 = Issue.generate!(project_id: 'ecookbook', parent_id: 2)
-    entry1 = TimeEntry.generate!(issue: issue1)
-    issue2 = Issue.generate!(project_id: 'ecookbook', parent_id: issue1.id)
-    entry2 = TimeEntry.generate!(issue: issue2)
-
-    query = TimeEntryQuery.new(:name => '_')
-    query.add_filter("issue.parent_id", '~', ['2'])
-    entries = TimeEntry.where(query.statement).to_a
-    assert_equal 2, entries.size
-    assert_equal [entry1.id, entry2.id].sort, entries.map(&:id).sort
-  end
-
   def test_date_filter_should_not_accept_non_date_values
     query = IssueQuery.new(:name => '_')
     query.add_filter('created_on', '=', ['a'])
@@ -2288,13 +2262,6 @@ class QueryTest < ActiveSupport::TestCase
     assert_nil columns.detect {|column| !column.inline?}
   end
 
-  def test_query_should_preload_spent_hours
-    q = IssueQuery.new(:name => '_', :column_names => [:subject, :spent_hours])
-    assert q.has_column?(:spent_hours)
-    issues = q.issues
-    assert_not_nil issues.first.instance_variable_get(:@spent_hours)
-  end
-
   def test_query_should_preload_last_updated_by
     with_current_user User.find(2) do
       q = IssueQuery.new(:name => '_', :column_names => [:subject, :last_updated_by])
@@ -2573,8 +2540,8 @@ class QueryTest < ActiveSupport::TestCase
 
   def test_set_totalable_names
     q = IssueQuery.new
-    q.totalable_names = ['estimated_hours', :spent_hours, '']
-    assert_equal [:estimated_hours, :spent_hours], q.totalable_columns.map(&:name)
+    q.totalable_names = ['estimated_hours', :estimated_remaining_hours, '']
+    assert_equal [:estimated_hours, :estimated_remaining_hours], q.totalable_columns.map(&:name)
   end
 
   def test_totalable_columns_should_default_to_settings
@@ -2592,13 +2559,6 @@ class QueryTest < ActiveSupport::TestCase
   def test_available_totalable_columns_should_include_estimated_remaining_hours
     q = IssueQuery.new
     assert_include :estimated_remaining_hours, q.available_totalable_columns.map(&:name)
-  end
-
-  def test_available_totalable_columns_should_include_spent_hours
-    User.current = User.find(1)
-
-    q = IssueQuery.new
-    assert_include :spent_hours, q.available_totalable_columns.map(&:name)
   end
 
   def test_available_totalable_columns_should_include_int_custom_field
@@ -2629,17 +2589,6 @@ class QueryTest < ActiveSupport::TestCase
     cf_pos1 = IssueCustomField.generate!(:position => 1, :is_for_all => true, :field_format => 'float')
     cf_pos2 = IssueCustomField.generate!(:position => 2, :is_for_all => true, :field_format => 'int')
     q = IssueQuery.new
-    custom_field_columns = q.available_totalable_columns.grep(QueryCustomFieldColumn)
-    assert_equal [cf_pos1, cf_pos2, cf_pos3, cf_pos4], custom_field_columns.collect(&:custom_field)
-
-    ProjectCustomField.delete_all
-    IssueCustomField.delete_all
-    TimeEntryCustomField.delete_all
-    cf_pos3 = TimeEntryCustomField.generate!(:position => 3, :is_for_all => true, :field_format => 'int')
-    cf_pos4 = TimeEntryCustomField.generate!(:position => 4, :is_for_all => true, :field_format => 'float')
-    cf_pos1 = TimeEntryCustomField.generate!(:position => 1, :is_for_all => true, :field_format => 'float')
-    cf_pos2 = TimeEntryCustomField.generate!(:position => 2, :is_for_all => true, :field_format => 'int')
-    q = TimeEntryQuery.new
     custom_field_columns = q.available_totalable_columns.grep(QueryCustomFieldColumn)
     assert_equal [cf_pos1, cf_pos2, cf_pos3, cf_pos4], custom_field_columns.collect(&:custom_field)
   end
@@ -2687,43 +2636,6 @@ class QueryTest < ActiveSupport::TestCase
     assert_equal(
       {nil => 3.5, User.find(2) => 2.75, User.find(3) => 0},
       q.total_by_group_for(:estimated_remaining_hours)
-    )
-  end
-
-  def test_total_for_spent_hours
-    TimeEntry.delete_all
-    TimeEntry.generate!(:hours => 5.5)
-    TimeEntry.generate!(:hours => 1.1)
-
-    q = IssueQuery.new
-    assert_equal 6.6, q.total_for(:spent_hours)
-  end
-
-  def test_total_by_group_for_spent_hours
-    TimeEntry.delete_all
-    TimeEntry.generate!(:hours => 5.5, :issue_id => 1)
-    TimeEntry.generate!(:hours => 1.1, :issue_id => 2)
-    Issue.where(:id => 1).update_all(:assigned_to_id => 2)
-    Issue.where(:id => 2).update_all(:assigned_to_id => 3)
-
-    q = IssueQuery.new(:group_by => 'assigned_to')
-    assert_equal(
-      {User.find(2) => 5.5, User.find(3) => 1.1},
-      q.total_by_group_for(:spent_hours)
-    )
-  end
-
-  def test_total_by_project_group_for_spent_hours
-    TimeEntry.delete_all
-    TimeEntry.generate!(:hours => 5.5, :issue_id => 1)
-    TimeEntry.generate!(:hours => 1.1, :issue_id => 2)
-    Issue.where(:id => 1).update_all(:assigned_to_id => 2)
-    Issue.where(:id => 2).update_all(:assigned_to_id => 3)
-
-    q = IssueQuery.new(:group_by => 'project')
-    assert_equal(
-      {Project.find(1) => 6.6},
-      q.total_by_group_for(:spent_hours)
     )
   end
 
@@ -3440,34 +3352,6 @@ class QueryTest < ActiveSupport::TestCase
     assert_equal query.group_by, new_query.group_by
     assert_equal query.column_names, new_query.column_names
     assert_equal query.totalable_names, new_query.totalable_names
-  end
-
-  def test_issue_query_filter_by_spent_time
-    query = IssueQuery.new(:name => '_')
-
-    query.filters = {'spent_time' => {:operator => '*', :values => ['']}}
-    assert_equal [3, 1], query.issues.pluck(:id)
-
-    query.filters = {'spent_time' => {:operator => '!*', :values => ['']}}
-    assert_equal [13, 12, 11, 8, 7, 5, 2], query.issues.pluck(:id)
-
-    query.filters = {'spent_time' => {:operator => '>=', :values => ['10']}}
-    assert_equal [1], query.issues.pluck(:id)
-
-    query.filters = {'spent_time' => {:operator => '>=', :values => ['10:00']}}
-    assert_equal [1], query.issues.pluck(:id)
-
-    query.filters = {'spent_time' => {:operator => '<=', :values => ['10']}}
-    assert_equal [13, 12, 11, 8, 7, 5, 3, 2], query.issues.pluck(:id)
-
-    query.filters = {'spent_time' => {:operator => '<=', :values => ['10:00']}}
-    assert_equal [13, 12, 11, 8, 7, 5, 3, 2], query.issues.pluck(:id)
-
-    query.filters = {'spent_time' => {:operator => '><', :values => ['1', '2']}}
-    assert_equal [3], query.issues.pluck(:id)
-
-    query.filters = {'spent_time' => {:operator => '><', :values => ['1:00', '2:00']}}
-    assert_equal [3], query.issues.pluck(:id)
   end
 
   def test_issues_should_be_in_the_same_order_when_paginating

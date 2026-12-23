@@ -281,7 +281,6 @@ default_projects_modules:
   serialized: true
   default:
   - issue_tracking
-  - time_tracking
   - files
   - calendar
   - gantt

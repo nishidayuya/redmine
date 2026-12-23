@@ -124,21 +124,10 @@ class EnumerationTest < ActiveSupport::TestCase
   def test_get_subclasses
     classes = Enumeration.get_subclasses
     assert_include IssuePriority, classes
-    assert_include TimeEntryActivity, classes
 
     classes.each do |klass|
       assert_equal Enumeration, klass.superclass
     end
-  end
-
-  def test_list_should_be_scoped_for_each_type
-    Enumeration.delete_all
-
-    a = IssuePriority.create!(:name => 'A')
-    b = IssuePriority.create!(:name => 'B')
-    c = TimeEntryActivity.create!(:name => 'C')
-
-    assert_equal [1, 2, 1], [a, b, c].map {|e| e.reload.position}
   end
 
   def test_override_should_be_created_with_same_position_as_parent

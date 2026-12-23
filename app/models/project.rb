@@ -42,9 +42,6 @@ class Project < ApplicationRecord
   has_many :versions, :dependent => :destroy
   belongs_to :default_version, :class_name => 'Version'
   belongs_to :default_assigned_to, :class_name => 'Principal'
-  has_many :time_entries, :dependent => :destroy
-  # Specific overridden Activities
-  has_many :time_entry_activities, :dependent => :destroy
   has_many :queries, :dependent => :destroy
   has_many :issue_categories, lambda {order(:name)}, :dependent => :delete_all
   # Custom field for the project issues
@@ -263,74 +260,6 @@ class Project < ApplicationRecord
       User.active.joins(:members).where("#{Member.table_name}.project_id = ?", id).distinct
   end
 
-  # Returns the Systemwide and project specific activities
-  def activities(include_inactive=false)
-    t = TimeEntryActivity.table_name
-    scope = TimeEntryActivity.where("#{t}.project_id IS NULL OR #{t}.project_id = ?", id)
-
-    overridden_activity_ids = self.time_entry_activities.pluck(:parent_id).compact
-    if overridden_activity_ids.any?
-      scope = scope.where("#{t}.id NOT IN (?)", overridden_activity_ids)
-    end
-    unless include_inactive
-      scope = scope.active
-    end
-    scope
-  end
-
-  # Creates or updates project time entry activities
-  def update_or_create_time_entry_activities(activities)
-    transaction do
-      activities.each do |id, activity|
-        update_or_create_time_entry_activity(id, activity)
-      end
-    end
-  end
-
-  # Will create a new Project specific Activity or update an existing one
-  #
-  # This will raise a ActiveRecord::Rollback if the TimeEntryActivity
-  # does not successfully save.
-  def update_or_create_time_entry_activity(id, activity_hash)
-    if activity_hash.respond_to?(:has_key?) && activity_hash.has_key?('parent_id')
-      self.create_time_entry_activity_if_needed(activity_hash)
-    else
-      activity = project.time_entry_activities.find_by_id(id.to_i)
-      activity.update(activity_hash) if activity
-    end
-  end
-
-  # Create a new TimeEntryActivity if it overrides a system TimeEntryActivity
-  #
-  # This will raise a ActiveRecord::Rollback if the TimeEntryActivity
-  # does not successfully save.
-  def create_time_entry_activity_if_needed(activity)
-    if activity['parent_id']
-      parent_activity = TimeEntryActivity.find(activity['parent_id'])
-      activity['name'] = parent_activity.name
-      activity['position'] = parent_activity.position
-      if Enumeration.overriding_change?(activity, parent_activity)
-        project_activity = self.time_entry_activities.create(activity)
-        if project_activity.new_record?
-          raise ActiveRecord::Rollback, "Overriding TimeEntryActivity was not successfully saved"
-        else
-          self.time_entries.
-            where(:activity_id => parent_activity.id).
-            update_all(:activity_id => project_activity.id)
-        end
-      end
-    end
-  end
-
-  # returns the time log activity to be used when logging time via a changeset
-  def commit_logtime_activity
-    activity_id = Setting.commit_logtime_activity_id.to_i
-    if activity_id > 0
-      activities
-        .find_by('id = ? OR parent_id = ?', activity_id, activity_id)
-    end
-  end
-
   # Returns a :conditions SQL string that can be used to find the issues associated with this project.
   #
   # Examples:
@@ -374,7 +303,6 @@ class Project < ApplicationRecord
     @rolled_up_statuses = nil
     @rolled_up_custom_fields = nil
     @all_issue_custom_fields = nil
-    @all_time_entry_custom_fields = nil
     @to_param = nil
     @allowed_parents = nil
     @allowed_permissions = nil

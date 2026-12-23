@@ -143,24 +143,6 @@ module ObjectHelpers
     version
   end
 
-  def TimeEntry.generate(attributes={})
-    entry = TimeEntry.new(attributes)
-    entry.user ||= User.find(2)
-    entry.author ||= entry.user
-    entry.issue ||= Issue.find(1) unless entry.project
-    entry.project ||= entry.issue.project
-    entry.activity ||= TimeEntryActivity.first
-    entry.spent_on ||= Date.today
-    entry.hours ||= 1.0
-    entry
-  end
-
-  def TimeEntry.generate!(attributes={}, &)
-    entry = TimeEntry.generate(attributes, &)
-    entry.save!
-    entry
-  end
-
   def Attachment.generate!(attributes={})
     @generated_filename ||= +'testfile0'
     @generated_filename.succ!

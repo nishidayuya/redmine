@@ -212,10 +212,6 @@ class ProjectTest < ActiveSupport::TestCase
     assert_equal 3, Member.where(:project_id => @ecookbook.id).count
 
     # generate some dependent objects
-    overridden_activity = TimeEntryActivity.new({:name => "Project", :project => @ecookbook})
-    assert overridden_activity.save!
-    TimeEntry.generate!(:project => @ecookbook, :activity_id => overridden_activity.id)
-
     query = IssueQuery.generate!(:project => @ecookbook, :visibility => Query::VISIBILITY_ROLES, :roles => Role.where(:id => [1, 3]).to_a)
 
     @ecookbook.destroy
@@ -265,21 +261,11 @@ class ProjectTest < ActiveSupport::TestCase
     assert_equal 0, IssueCategory.count
     assert_equal 0, IssueRelation.count
     assert_equal 0, Query.where("project_id IS NOT NULL").count
-    assert_equal 0, TimeEntry.count
     assert_equal 0, Version.count
     assert_equal 0, Watcher.count
     assert_equal 0, Project.connection.select_all("SELECT * FROM projects_trackers").count
     assert_equal 0, Project.connection.select_all("SELECT * FROM custom_fields_projects").count
-    assert_equal 0, CustomValue.where(:customized_type => ['Project', 'Issue', 'TimeEntry', 'Version']).count
-  end
-
-  def test_destroy_should_delete_time_entries_custom_values
-    project = Project.generate!
-    time_entry = TimeEntry.generate!(:project => project, :custom_field_values => {10 => '1'})
-
-    assert_difference 'CustomValue.where(:customized_type => "TimeEntry").count', -1 do
-      assert project.destroy
-    end
+    assert_equal 0, CustomValue.where(:customized_type => ['Project', 'Issue', 'Version']).count
   end
 
   def test_move_an_orphan_project_to_a_root_project
@@ -789,97 +775,6 @@ class ProjectTest < ActiveSupport::TestCase
     end
     assert_equal 2, copy.reload.enabled_modules.count
     assert_equal 2, source.reload.enabled_modules.count
-  end
-
-  def test_activities_should_use_the_system_activities
-    project = Project.find(1)
-    assert_equal project.activities.to_a, TimeEntryActivity.where(:active => true).to_a
-    assert_kind_of ActiveRecord::Relation, project.activities
-  end
-
-  def test_activities_should_use_the_project_specific_activities
-    project = Project.find(1)
-    overridden_activity = TimeEntryActivity.new({:name => "Project", :project => project})
-    assert overridden_activity.save!
-
-    assert project.activities.include?(overridden_activity), "Project specific Activity not found"
-    assert_kind_of ActiveRecord::Relation, project.activities
-  end
-
-  def test_activities_should_not_include_the_inactive_project_specific_activities
-    project = Project.find(1)
-    overridden_activity = TimeEntryActivity.new({:name => "Project",
-                                                 :project => project,
-                                                 :parent => TimeEntryActivity.first,
-                                                 :active => false})
-    assert overridden_activity.save!
-    assert !project.activities.include?(overridden_activity), "Inactive Project specific Activity found"
-  end
-
-  def test_activities_should_not_include_project_specific_activities_from_other_projects
-    project = Project.find(1)
-    overridden_activity = TimeEntryActivity.new({:name => "Project", :project => Project.find(2)})
-    assert overridden_activity.save!
-
-    assert !project.activities.include?(overridden_activity),
-           "Project specific Activity found on a different project"
-  end
-
-  def test_activities_should_handle_nils
-    overridden_activity =
-      TimeEntryActivity.new({:name => "Project", :project => Project.find(1),
-                             :parent => TimeEntryActivity.first})
-    TimeEntryActivity.delete_all
-
-    # No activities
-    project = Project.find(1)
-    assert project.activities.empty?
-
-    # No system, one overridden
-    assert overridden_activity.save!
-    project.reload
-    assert_equal [overridden_activity], project.activities
-  end
-
-  def test_activities_should_override_system_activities_with_project_activities
-    project = Project.find(1)
-    parent_activity = TimeEntryActivity.first
-    overridden_activity =
-      TimeEntryActivity.new({:name => "Project", :project => project,
-                             :parent => parent_activity})
-    assert overridden_activity.save!
-
-    assert project.activities.include?(overridden_activity),
-           "Project specific Activity not found"
-    assert !project.activities.include?(parent_activity),
-           "System Activity found when it should have been overridden"
-  end
-
-  def test_activities_should_include_inactive_activities_if_specified
-    project = Project.find(1)
-    overridden_activity =
-      TimeEntryActivity.new(
-        {:name => "Project", :project => project,
-         :parent => TimeEntryActivity.first, :active => false}
-      )
-    assert overridden_activity.save!
-
-    assert project.activities(true).include?(overridden_activity), "Inactive Project specific Activity not found"
-  end
-
-  test 'activities should not include active System activities if the project has an override that is inactive' do
-    project = Project.find(1)
-    system_activity = TimeEntryActivity.find_by_name('Design')
-    assert system_activity.active?
-    overridden_activity =
-      TimeEntryActivity.create!(:name => "Project", :project => project,
-                                :parent => system_activity, :active => false)
-    assert overridden_activity.save!
-
-    assert !project.activities.include?(overridden_activity),
-           "Inactive Project specific Activity not found"
-    assert !project.activities.include?(system_activity),
-           "System activity found when the project has an inactive override"
   end
 
   def test_close_completed_versions

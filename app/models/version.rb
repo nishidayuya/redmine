@@ -250,11 +250,6 @@ class Version < ApplicationRecord
     @estimated_remaining_hours ||= fixed_issues.estimated_remaining_hours
   end
 
-  # Returns the total reported time for this version
-  def spent_hours
-    @spent_hours ||= TimeEntry.joins(:issue).where("#{Issue.table_name}.fixed_version_id = ?", id).sum(:hours).to_f
-  end
-
   def closed?
     status == 'closed'
   end

@@ -725,10 +725,6 @@ class Query < ApplicationRecord
   end
 
   # Returns a scope of time entry custom fields that are available as columns or filters
-  def time_entry_custom_fields
-    TimeEntryCustomField.sorted
-  end
-
   # Returns a scope of project statuses that are available as columns or filters
   def project_statuses_values
     [

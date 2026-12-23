@@ -227,10 +227,6 @@ class IssueQuery < Query
     add_available_filter "due_date", :type => :date
     add_available_filter "estimated_hours", :type => :hour
 
-    if User.current.allowed_to?(:view_time_entries, project, :global => true)
-      add_available_filter "spent_time", :type => :hour, :label => :label_spent_time
-    end
-
     add_available_filter "done_ratio", :type => :integer
 
     if User.current.allowed_to?(:set_issues_private, nil, :global => true) ||
@@ -305,39 +301,6 @@ class IssueQuery < Query
     @available_columns = self.class.available_columns.dup
     @available_columns += issue_custom_fields.visible.collect {|cf| QueryCustomFieldColumn.new(cf)}
 
-    if User.current.allowed_to?(:view_time_entries, project, :global => true)
-      # insert the columns after total_estimated_hours or at the end
-      index = @available_columns.find_index {|column| column.name == :total_estimated_hours}
-      index = (index ? index + 1 : -1)
-
-      subselect = "SELECT SUM(hours) FROM #{TimeEntry.table_name}" +
-        " JOIN #{Project.table_name} ON #{Project.table_name}.id = #{TimeEntry.table_name}.project_id" +
-        " WHERE (#{TimeEntry.visible_condition(User.current)}) AND #{TimeEntry.table_name}.issue_id = #{Issue.table_name}.id"
-
-      @available_columns.insert(
-        index,
-        QueryColumn.new(:spent_hours,
-                        :sortable => "COALESCE((#{subselect}), 0)",
-                        :default_order => 'desc',
-                        :caption => :label_spent_time,
-                        :totalable => true)
-      )
-
-      subselect = "SELECT SUM(hours) FROM #{TimeEntry.table_name}" +
-        " JOIN #{Project.table_name} ON #{Project.table_name}.id = #{TimeEntry.table_name}.project_id" +
-        " JOIN #{Issue.table_name} subtasks ON subtasks.id = #{TimeEntry.table_name}.issue_id" +
-        " WHERE (#{TimeEntry.visible_condition(User.current)})" +
-        " AND subtasks.root_id = #{Issue.table_name}.root_id AND subtasks.lft >= #{Issue.table_name}.lft AND subtasks.rgt <= #{Issue.table_name}.rgt"
-
-      @available_columns.insert(
-        index + 1,
-        QueryColumn.new(:total_spent_hours,
-                        :sortable => "COALESCE((#{subselect}), 0)",
-                        :default_order => 'desc',
-                        :caption => :label_total_spent_time)
-      )
-    end
-
     if User.current.allowed_to?(:set_issues_private, nil, :global => true) ||
       User.current.allowed_to?(:set_own_issues_private, nil, :global => true)
       @available_columns <<
@@ -392,15 +355,6 @@ class IssueQuery < Query
     map_total(scope.sum(ESTIMATED_REMAINING_HOURS_SQL)) {|t| t.to_f.round(2)}
   end
 
-  # Returns sum of all the issue's time entries hours
-  def total_for_spent_hours(scope)
-    total = scope.joins(:time_entries).
-      where(TimeEntry.visible_condition(User.current)).
-      sum("#{TimeEntry.table_name}.hours")
-
-    map_total(total) {|t| t.to_f.round(2)}
-  end
-
   # Returns the issues
   # Valid options are :order, :offset, :limit, :conditions,
   # :include, and :preload
@@ -437,12 +391,6 @@ class IssueQuery < Query
 
     issues = scope.to_a
 
-    if has_column?(:spent_hours)
-      Issue.load_visible_spent_hours(issues)
-    end
-    if has_column?(:total_spent_hours)
-      Issue.load_visible_total_spent_hours(issues)
-    end
     if has_column?(:last_updated_by)
       Issue.load_visible_last_updated_by(issues)
     end
@@ -537,23 +485,6 @@ class IssueQuery < Query
 
   def sql_for_estimated_hours_field(field, operator, value)
     sql_for_field("estimated_hours", operator, value.map(&:to_hours), Issue.table_name, "estimated_hours")
-  end
-
-  def sql_for_spent_time_field(field, operator, value)
-    first, second = value.first.to_s.to_hours, value.second.to_s.to_hours
-    sql_op =
-      case operator
-      when "=", ">=", "<=" then  "#{operator} #{first}"
-      when "><"            then  "BETWEEN #{first} AND #{second}"
-      when "*"             then  "> 0"
-      when "!*"            then  "= 0"
-      else
-        return nil
-      end
-    "COALESCE((" +
-      "SELECT ROUND(CAST(SUM(hours) AS DECIMAL(30,3)), 2) " +
-      "FROM #{TimeEntry.table_name} " +
-      "WHERE issue_id = #{Issue.table_name}.id), 0) #{sql_op}"
   end
 
   def sql_for_watcher_id_field(field, operator, value)

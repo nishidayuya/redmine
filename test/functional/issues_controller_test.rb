@@ -925,33 +925,6 @@ class IssuesControllerTest < Redmine::ControllerTest
     assert_include 'test_index_csv_with_description', response.body
   end
 
-  def test_index_csv_with_spent_time_column
-    issue = Issue.
-              create!(
-                :project_id => 1, :tracker_id => 1,
-                :subject => 'test_index_csv_with_spent_time_column',
-                :author_id => 2
-              )
-    TimeEntry.
-      create!(
-        :project => issue.project, :issue => issue,
-        :hours => 7.33, :user => User.find(2),
-        :spent_on => Date.today
-      )
-    get(
-      :index,
-      :params => {
-        :format => 'csv',
-        :set_filter => '1',
-        :c => %w(subject spent_hours)
-      }
-    )
-    assert_response :success
-    assert_equal 'text/csv; header=present', @response.media_type
-    lines = @response.body.chomp.split("\n")
-    assert_include "#{issue.id},#{issue.subject},7.33", lines
-  end
-
   def test_index_csv_with_all_columns
     get(
       :index,
@@ -1287,45 +1260,6 @@ class IssuesControllerTest < Redmine::ControllerTest
     assert_select 'table.issues.sort-by-last-updated-by.sort-desc'
   end
 
-  def test_index_sort_by_spent_hours
-    get(:index, :params => {:sort => 'spent_hours:desc'})
-    assert_response :success
-    hours = issues_in_list.map(&:spent_hours)
-    assert_equal hours.sort.reverse, hours
-  end
-
-  def test_index_sort_by_spent_hours_should_sort_by_visible_spent_hours
-    TimeEntry.delete_all
-    TimeEntry.generate!(:issue => Issue.generate!(:project_id => 1), :hours => 3)
-    TimeEntry.generate!(:issue => Issue.generate!(:project_id => 3), :hours => 4)
-    get(
-      :index,
-      :params => {
-        :sort => "spent_hours:desc",
-        :c => ['subject', 'spent_hours']
-      }
-    )
-    assert_response :success
-    assert_equal ['4:00', '3:00', ''], columns_values_in_list('spent_hours').first(3)
-    Project.find(3).disable_module!(:time_tracking)
-    get(
-      :index,
-      :params => {
-        :sort => "spent_hours:desc",
-        :c => ['subject', 'spent_hours']
-      }
-    )
-    assert_response :success
-    assert_equal ['3:00', '', ''], columns_values_in_list('spent_hours').first(3)
-  end
-
-  def test_index_sort_by_total_spent_hours
-    get(:index, :params => {:sort => 'total_spent_hours:desc'})
-    assert_response :success
-    hours = issues_in_list.map(&:total_spent_hours)
-    assert_equal hours.sort.reverse, hours
-  end
-
   def test_index_sort_by_total_estimated_hours
     get(:index, :params => {:sort => 'total_estimated_hours:desc'})
     assert_response :success
@@ -1528,32 +1462,6 @@ class IssuesControllerTest < Redmine::ControllerTest
         assert_select 'td.closed[style=?]', 'width: 40%;'
       end
     end
-  end
-
-  def test_index_with_spent_hours_column
-    Issue.expects(:load_visible_spent_hours).once
-    get(
-      :index,
-      :params => {
-        :set_filter => 1,
-        :c => %w(subject spent_hours)
-      }
-    )
-    assert_select 'table.issues tr#issue-3 td.spent_hours', :text => '1:00'
-    assert_select 'table.issues tr#issue-2 td.spent_hours', :text => ''
-  end
-
-  def test_index_with_total_spent_hours_column
-    Issue.expects(:load_visible_total_spent_hours).once
-    get(
-      :index,
-      :params => {
-        :set_filter => 1,
-        :c => %w(subject total_spent_hours)
-      }
-    )
-    assert_select 'table.issues tr#issue-3 td.total_spent_hours', :text => '1:00'
-    assert_select 'table.issues tr#issue-2 td.total_spent_hours', :text => ''
   end
 
   def test_index_with_total_estimated_hours_column
@@ -1988,22 +1896,6 @@ class IssuesControllerTest < Redmine::ControllerTest
     assert_select ".total-for-cf-#{field_with_delimiter.id} span.value", text: '1,000,099.02'
   end
 
-  def test_index_with_spent_time_total_should_sum_visible_spent_time_only
-    TimeEntry.delete_all
-    TimeEntry.generate!(:issue => Issue.generate!(:project_id => 1), :hours => 3)
-    TimeEntry.generate!(:issue => Issue.generate!(:project_id => 3), :hours => 4)
-
-    get :index, :params => {:t => ["spent_hours"]}
-    assert_response :success
-    assert_select ".total-for-spent-hours span.value", :text => '7:00'
-
-    Project.find(3).disable_module!(:time_tracking)
-
-    get :index, :params => {:t => ["spent_hours"]}
-    assert_response :success
-    assert_select ".total-for-spent-hours span.value", :text => '3:00'
-  end
-
   def test_index_totals_should_default_to_settings
     with_settings :issue_list_default_totals => ['estimated_hours'] do
       get :index
@@ -2142,13 +2034,11 @@ class IssuesControllerTest < Redmine::ControllerTest
         :index,
         :params => {
           :set_filter => 1,
-          :c => %w(estimated_hours total_estimated_hours spent_hours total_spent_hours)
+          :c => %w(estimated_hours total_estimated_hours)
         }
       )
       assert_select 'table.issues tr#issue-1 td.estimated_hours', :text => '200:00'
       assert_select 'table.issues tr#issue-1 td.total_estimated_hours', :text => '200:00'
-      assert_select 'table.issues tr#issue-1 td.spent_hours', :text => '154:15'
-      assert_select 'table.issues tr#issue-1 td.total_spent_hours', :text => '154:15'
     end
   end
 
@@ -2180,7 +2070,6 @@ class IssuesControllerTest < Redmine::ControllerTest
     assert_select 'a', :text => /Quote/
     assert_select '#content>.contextual:first-child' do
       assert_select 'a', {:count => 1, :text => 'Edit'}
-      assert_select 'a', {:count => 1, :text => 'Log time'}
       assert_select 'a', {:count => 1, :text => 'Watch'}
       assert_select 'a', {:count => 1, :text => 'Copy'}
       assert_select 'span.dropdown-items a', {:count => 1, :text => 'Copy link'}
@@ -2190,10 +2079,6 @@ class IssuesControllerTest < Redmine::ControllerTest
       assert_select 'fieldset' do
         assert_select 'legend', :text => 'Change properties'
         assert_select 'input[name=?]', 'issue[subject]'
-      end
-      assert_select 'fieldset' do
-        assert_select 'legend', :text => 'Log time'
-        assert_select 'input[name=?]', 'time_entry[hours]'
       end
       assert_select 'fieldset' do
         assert_select 'legend', :text => 'Notes'
@@ -2959,20 +2844,6 @@ class IssuesControllerTest < Redmine::ControllerTest
     end
   end
 
-  def test_edit_should_render_full_text_time_entry_custom_field_in_a_form_field
-    field = TimeEntryCustomField.create!(:name => 'Long text', :field_format => 'text', :text_formatting => 'full')
-    @request.session[:user_id] = 2
-    with_settings :text_formatting => 'common_mark' do
-      get(:edit, :params => {:id => 1})
-    end
-    assert_response :success
-
-    assert_select "div.form-field" do
-      assert_select "label[for=time_entry_custom_field_values_#{field.id}]"
-      assert_select "div.jstBlock textarea#time_entry_custom_field_values_#{field.id}"
-    end
-  end
-
   def test_show_with_multi_user_custom_field
     field =
       IssueCustomField.
@@ -3159,34 +3030,6 @@ class IssuesControllerTest < Redmine::ControllerTest
       assert_select 'div.tabs a[id=?]', 'tab-history', :text => 'History'
       assert_select 'div.tabs a[id=?]', 'tab-notes', :text => 'Notes'
       assert_select 'div.tabs a[id=?]', 'tab-properties', :text => 'Property changes'
-    end
-  end
-
-  def test_show_should_display_spent_time_tab_for_issue_with_time_entries
-    @request.session[:user_id] = 1
-    get :show, :params => {:id => 3}
-    assert_response :success
-
-    assert_select '#history' do
-      assert_select 'div.tabs ul a', 1
-      assert_select 'div.tabs a[id=?]', 'tab-time_entries', :text => 'Spent time'
-    end
-
-    get(
-      :issue_tab,
-      :params => {
-        :id => 3,
-        :name => 'time_entries'
-      },
-      :xhr => true
-    )
-    assert_response :success
-
-    assert_select 'div[id=?]', 'time-entry-3' do
-      assert_select 'a[title=?][href=?]', 'Edit', '/time_entries/3/edit'
-      assert_select 'a[title=?][href=?]', 'Delete', '/time_entries/3'
-
-      assert_select 'ul[class=?]', 'journal-details', :text => /1.00 h/
     end
   end
 
@@ -6057,13 +5900,6 @@ class IssuesControllerTest < Redmine::ControllerTest
     assert_select 'select[name=?]', 'issue[project_id]'
   end
 
-  def test_get_edit_should_display_the_time_entry_form_with_log_time_permission
-    @request.session[:user_id] = 2
-    Role.find_by_name('Manager').update_attribute :permissions, [:view_issues, :edit_issues, :log_time]
-    get(:edit, :params => {:id => 1})
-    assert_select 'input[name=?]', 'time_entry[hours]'
-  end
-
   def test_get_edit_should_not_display_the_time_entry_form_without_log_time_permission
     @request.session[:user_id] = 2
     Role.find_by_name('Manager').remove_permission! :log_time
@@ -6090,11 +5926,6 @@ class IssuesControllerTest < Redmine::ControllerTest
         :issue => {
           :status_id => 5,
           :priority_id => 7
-        },
-        :time_entry => {
-          :hours => '2:30',
-          :comments => 'test_get_edit_with_params',
-          :activity_id => 10
         }
       }
     )
@@ -6107,12 +5938,6 @@ class IssuesControllerTest < Redmine::ControllerTest
     assert_select 'select[name=?]', 'issue[priority_id]' do
       assert_select 'option[value="7"][selected=selected]', :text => 'Urgent'
     end
-
-    assert_select 'input[name=?][value="2:30"]', 'time_entry[hours]'
-    assert_select 'select[name=?]', 'time_entry[activity_id]' do
-      assert_select 'option[value="10"][selected=selected]', :text => 'Development'
-    end
-    assert_select 'input[name=?][value=test_get_edit_with_params]', 'time_entry[comments]'
   end
 
   def test_get_edit_with_multi_custom_field
@@ -6175,41 +6000,6 @@ class IssuesControllerTest < Redmine::ControllerTest
       assert_select "svg.icon-svg use:match('href', ?)", %r{assets/icons-[0-9a-f]+.svg#icon--warning}
       assert_select 'span.icon-label', test: reason
     end
-  end
-
-  def test_get_edit_should_display_visible_spent_time_custom_field
-    @request.session[:user_id] = 2
-
-    get(
-      :edit,
-      :params => {
-        :id => 13,
-      }
-    )
-
-    assert_response :success
-
-    assert_select '#issue-form select.cf_10', 1
-  end
-
-  def test_get_edit_should_not_display_spent_time_custom_field_not_visible
-    cf = TimeEntryCustomField.find(10)
-    cf.visible = false
-    cf.role_ids = [1]
-    cf.save!
-
-    @request.session[:user_id] = 2
-
-    get(
-      :edit,
-      :params => {
-        :id => 13,
-      }
-    )
-
-    assert_response :success
-
-    assert_select '#issue-form select.cf_10', 0
   end
 
   def test_update_form_for_existing_issue
@@ -6515,24 +6305,17 @@ class IssuesControllerTest < Redmine::ControllerTest
     @request.session[:user_id] = 2
 
     with_settings :notified_events => %w(issue_updated) do
-      assert_difference('TimeEntry.count', 0) do
-        put(
-          :update,
-          :params => {
-            :id => 1,
-            :issue => {
-              :status_id => 2,
-              :assigned_to_id => 3,
-              :notes => 'Assigned to dlopper'
-            },
-            :time_entry => {
-              :hours => '',
-              :comments => '',
-              :activity_id => TimeEntryActivity.first
-            }
+      put(
+        :update,
+        :params => {
+          :id => 1,
+          :issue => {
+            :status_id => 2,
+            :assigned_to_id => 3,
+            :notes => 'Assigned to dlopper'
           }
-        )
-      end
+        }
+      )
     end
     assert_redirected_to :action => 'show', :id => '1'
     issue.reload
@@ -6545,57 +6328,6 @@ class IssuesControllerTest < Redmine::ControllerTest
     assert_mail_body_match "Status changed from New to Assigned", mail
     # subject should contain the new status
     assert mail.subject.include?("(#{IssueStatus.find(2).name})")
-  end
-
-  def test_update_should_accept_time_entry_when_closing_issue
-    with_settings :timelog_accept_closed_issues => '0' do
-      issue = Issue.find(1)
-      assert_equal 1, issue.status_id
-      @request.session[:user_id] = 2
-      assert_difference('TimeEntry.count', 1) do
-        put(
-          :update,
-          :params => {
-            :id => 1,
-            :issue => {
-              :status_id => 5,
-            },
-            :time_entry => {
-              :hours => '2',
-              :comments => '',
-              :activity_id => TimeEntryActivity.first
-            }
-          }
-        )
-      end
-      assert_redirected_to :action => 'show', :id => '1'
-      issue.reload
-      assert issue.closed?
-    end
-  end
-
-  def test_update_should_not_accept_time_entry_on_closed_issue
-    with_settings :timelog_accept_closed_issues => '0' do
-      issue = Issue.find(1)
-      issue.update :status => IssueStatus.find(5)
-      @request.session[:user_id] = 2
-      assert_no_difference('TimeEntry.count') do
-        put(
-          :update,
-          :params => {
-            :id => 1,
-            :issue => {
-            },
-            :time_entry => {
-              :hours => '2',
-              :comments => '',
-              :activity_id => TimeEntryActivity.first
-            }
-          }
-        )
-      end
-      assert_response :success
-    end
   end
 
   def test_put_update_with_note_only
@@ -6674,39 +6406,6 @@ class IssuesControllerTest < Redmine::ControllerTest
     assert_nil j.notes
     assert_equal false, j.private_notes
     assert_equal 1, j.details.count
-  end
-
-  def test_put_update_with_note_and_spent_time
-    @request.session[:user_id] = 2
-    spent_hours_before = Issue.find(1).spent_hours
-    assert_difference('TimeEntry.count') do
-      put(
-        :update,
-        :params => {
-          :id => 1,
-          :issue => {
-            :notes => '2.5 hours added'
-          },
-          :time_entry => {
-            :hours => '2.5',
-            :comments => 'test_put_update_with_note_and_spent_time',
-            :activity_id => TimeEntryActivity.first.id
-          }
-        }
-      )
-    end
-    assert_redirected_to :action => 'show', :id => '1'
-
-    issue = Issue.find(1)
-
-    j = Journal.order(id: :desc).first
-    assert_equal '2.5 hours added', j.notes
-    assert_equal 0, j.details.size
-
-    t = issue.time_entries.find_by_comments('test_put_update_with_note_and_spent_time')
-    assert_not_nil t
-    assert_equal 2.5, t.hours
-    assert_equal spent_hours_before + 2.5, issue.spent_hours
   end
 
   def test_put_update_should_check_add_issue_notes_permission
@@ -7016,80 +6715,6 @@ class IssuesControllerTest < Redmine::ControllerTest
       )
       assert_equal 2, ActionMailer::Base.deliveries.size
     end
-  end
-
-  def test_put_update_with_invalid_spent_time_hours_only
-    @request.session[:user_id] = 2
-    notes = 'Note added by IssuesControllerTest#test_post_edit_with_invalid_spent_time'
-
-    assert_no_difference('Journal.count') do
-      put(
-        :update,
-        :params => {
-          :id => 1,
-          :issue => {
-            :notes => notes
-          },
-          :time_entry => {
-            "comments"=>"", "activity_id"=>"", "hours"=>"2z"
-          }
-        }
-      )
-    end
-    assert_response :success
-
-    assert_select_error /Activity cannot be blank/
-    assert_select 'textarea[name=?]', 'issue[notes]', :text => notes
-    assert_select 'input[name=?][value=?]', 'time_entry[hours]', '2z'
-  end
-
-  def test_put_update_with_invalid_spent_time_comments_only
-    @request.session[:user_id] = 2
-    notes = 'Note added by IssuesControllerTest#test_post_edit_with_invalid_spent_time'
-
-    assert_no_difference('Journal.count') do
-      put(
-        :update,
-        :params => {
-          :id => 1,
-          :issue => {
-            :notes => notes
-          },
-          :time_entry => {
-            "comments"=>"this is my comment", "activity_id"=>"", "hours"=>""
-          }
-        }
-      )
-    end
-    assert_response :success
-
-    assert_select_error /Activity cannot be blank/
-    assert_select_error /Hours cannot be blank/
-    assert_select 'textarea[name=?]', 'issue[notes]', :text => notes
-    assert_select 'input[name=?][value=?]', 'time_entry[comments]', 'this is my comment'
-  end
-
-  def test_put_with_spent_time_when_assigned_to_of_private_issue_is_update_at_the_same_time
-    @request.session[:user_id] = 3
-    Role.find(2).update! :issues_visibility => 'own'
-    private_issue = Issue.find(3)
-
-    assert_difference('TimeEntry.count', 1) do
-      put(
-        :update,
-        params: {
-          id: private_issue.id,
-          issue: { assigned_to_id: '' },
-          time_entry: {
-            comments: "add spent time", activity_id: TimeEntryActivity.first.id, hours: 1
-          }
-        }
-      )
-    end
-    assert_select '#errorExplanation', {text: /Log time is invalid/, count: 0}
-    assert_select '#errorExplanation', {text: /Issue is invalid/, count: 0}
-    assert_redirected_to action: 'show', id: private_issue.id
-    assert_not private_issue.reload.visible?
   end
 
   def test_put_update_should_allow_fixed_version_to_be_set_to_a_subproject
@@ -8576,9 +8201,8 @@ class IssuesControllerTest < Redmine::ControllerTest
     assert_response :success
   end
 
-  def test_destroy_issue_with_no_time_entries_should_delete_the_issues
+  def test_destroy_issue_should_delete_the_issue
     set_tmp_attachments_directory
-    assert_nil TimeEntry.find_by_issue_id(2)
     @request.session[:user_id] = 2
     assert_difference 'Issue.count', -1 do
       delete(:destroy, :params => {:id => 2})
@@ -8586,217 +8210,6 @@ class IssuesControllerTest < Redmine::ControllerTest
     assert_redirected_to :action => 'index', :project_id => 'ecookbook'
     assert_equal 'Successful deletion.', flash[:notice]
     assert_nil Issue.find_by_id(2)
-  end
-
-  def test_destroy_issues_with_time_entries_should_show_the_reassign_form
-    set_tmp_attachments_directory
-    @request.session[:user_id] = 2
-    with_settings :timelog_required_fields => [] do
-      assert_no_difference 'Issue.count' do
-        delete(
-          :destroy,
-          :params => {
-            :ids => [1, 3]
-          }
-        )
-      end
-    end
-    assert_response :success
-    assert_select 'form' do
-      assert_select 'input[name=_method][value=delete]'
-      assert_select 'input[name=todo][value=destroy]'
-      assert_select 'input[name=todo][value=nullify]'
-      assert_select 'input[name=todo][value=reassign]'
-    end
-  end
-
-  def test_destroy_issues_with_time_entries_should_not_show_the_nullify_option_when_issue_is_required_for_time_entries
-    set_tmp_attachments_directory
-    with_settings :timelog_required_fields => ['issue_id'] do
-      @request.session[:user_id] = 2
-      assert_no_difference 'Issue.count' do
-        delete(
-          :destroy,
-          :params => {
-            :ids => [1, 3]
-          }
-        )
-      end
-      assert_response :success
-      assert_select 'form' do
-        assert_select 'input[name=_method][value=delete]'
-        assert_select 'input[name=todo][value=destroy]'
-        assert_select 'input[name=todo][value=nullify]', 0
-        assert_select 'input[name=todo][value=reassign]'
-      end
-    end
-  end
-
-  def test_destroy_issues_with_time_entries_should_show_hours_on_issues_and_descendants
-    parent = Issue.generate_with_child!
-    TimeEntry.generate!(:issue => parent)
-    TimeEntry.generate!(:issue => parent.children.first)
-    leaf = Issue.generate!
-    TimeEntry.generate!(:issue => leaf)
-    @request.session[:user_id] = 2
-    with_settings :timespan_format => 'minutes' do
-      delete(
-        :destroy,
-        :params => {
-          :ids => [parent.id, leaf.id]
-        }
-      )
-    end
-    assert_response :success
-    assert_select 'p', :text => /3:00 hours were reported/
-  end
-
-  def test_destroy_issues_and_destroy_time_entries
-    set_tmp_attachments_directory
-    @request.session[:user_id] = 2
-    assert_difference 'Issue.count', -2 do
-      assert_difference 'TimeEntry.count', -3 do
-        delete(
-          :destroy,
-          :params => {
-            :ids => [1, 3],
-            :todo => 'destroy'
-          }
-        )
-      end
-    end
-    assert_redirected_to :action => 'index', :project_id => 'ecookbook'
-    assert_equal 'Successful deletion.', flash[:notice]
-    assert !(Issue.find_by_id(1) || Issue.find_by_id(3))
-    assert_nil TimeEntry.find_by_id([1, 2])
-  end
-
-  def test_destroy_issues_and_assign_time_entries_to_project
-    set_tmp_attachments_directory
-    @request.session[:user_id] = 2
-    with_settings :timelog_required_fields => [] do
-      assert_difference 'Issue.count', -2 do
-        assert_no_difference 'TimeEntry.count' do
-          delete(
-            :destroy,
-            :params => {
-              :ids => [1, 3],
-              :todo => 'nullify'
-            }
-          )
-        end
-      end
-    end
-    assert_redirected_to :action => 'index', :project_id => 'ecookbook'
-    assert_equal 'Successful deletion.', flash[:notice]
-    assert !(Issue.find_by_id(1) || Issue.find_by_id(3))
-    assert_nil TimeEntry.find(1).issue_id
-    assert_nil TimeEntry.find(2).issue_id
-  end
-
-  def test_destroy_issues_and_reassign_time_entries_to_another_issue
-    set_tmp_attachments_directory
-    @request.session[:user_id] = 2
-    assert_difference 'Issue.count', -2 do
-      assert_no_difference 'TimeEntry.count' do
-        delete(
-          :destroy,
-          :params => {
-            :ids => [1, 3],
-            :todo => 'reassign',
-            :reassign_to_id => 2
-          }
-        )
-      end
-    end
-    assert_redirected_to :action => 'index', :project_id => 'ecookbook'
-    assert_equal 'Successful deletion.', flash[:notice]
-    assert !(Issue.find_by_id(1) || Issue.find_by_id(3))
-    assert_equal 2, TimeEntry.find(1).issue_id
-    assert_equal 2, TimeEntry.find(2).issue_id
-  end
-
-  def test_destroy_issues_with_time_entries_should_reassign_time_entries_of_issues_and_descendants
-    parent = Issue.generate_with_child!
-    TimeEntry.generate!(:issue => parent)
-    TimeEntry.generate!(:issue => parent.children.first)
-    leaf = Issue.generate!
-    TimeEntry.generate!(:issue => leaf)
-    target = Issue.generate!
-    @request.session[:user_id] = 2
-    assert_difference 'Issue.count', -3 do
-      assert_no_difference 'TimeEntry.count' do
-        delete(
-          :destroy,
-          :params => {
-            :ids => [parent.id, leaf.id],
-            :todo => 'reassign',
-            :reassign_to_id => target.id
-          }
-        )
-        assert_response :found
-        assert_equal 'Successful deletion.', flash[:notice]
-      end
-    end
-    assert_equal 3, target.time_entries.count
-  end
-
-  def test_destroy_issues_and_reassign_time_entries_to_an_invalid_issue_should_fail
-    set_tmp_attachments_directory
-    @request.session[:user_id] = 2
-    assert_no_difference 'Issue.count' do
-      assert_no_difference 'TimeEntry.count' do
-        # try to reassign time to an issue of another project
-        delete(
-          :destroy,
-          :params => {
-            :ids => [1, 3],
-            :todo => 'reassign',
-            :reassign_to_id => 4
-          }
-        )
-      end
-    end
-    assert_response :success
-  end
-
-  def test_destroy_issues_and_reassign_time_entries_to_an_issue_to_delete_should_fail
-    set_tmp_attachments_directory
-    @request.session[:user_id] = 2
-    assert_no_difference 'Issue.count' do
-      assert_no_difference 'TimeEntry.count' do
-        delete(
-          :destroy,
-          :params => {
-            :ids => [1, 3],
-            :todo => 'reassign',
-            :reassign_to_id => 3
-          }
-        )
-      end
-    end
-    assert_response :success
-    assert_select '#flash_error', :text => I18n.t(:error_cannot_reassign_time_entries_to_an_issue_about_to_be_deleted)
-  end
-
-  def test_destroy_issues_and_nullify_time_entries_should_fail_when_issue_is_required_for_time_entries
-    set_tmp_attachments_directory
-    @request.session[:user_id] = 2
-    with_settings :timelog_required_fields => ['issue_id'] do
-      assert_no_difference 'Issue.count' do
-        assert_no_difference 'TimeEntry.count' do
-          delete(
-            :destroy,
-            :params => {
-              :ids => [1, 3],
-              :todo => 'nullify'
-            }
-          )
-        end
-      end
-    end
-    assert_response :success
-    assert_select '#flash_error', :text => 'Issue cannot be blank'
   end
 
   def test_destroy_issues_from_different_projects

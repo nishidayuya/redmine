@@ -20,7 +20,7 @@
 class IssuesController < ApplicationController
   default_search_scope :issues
 
-  before_action :find_issue, :only => [:show, :edit, :update, :issue_tab]
+  before_action :find_issue, :only => [:show, :edit, :update]
   before_action :find_issues, :only => [:bulk_edit, :bulk_update, :destroy]
   before_action :authorize, :except => [:index, :new, :create]
   before_action :find_optional_project, :only => [:index, :new, :create]
@@ -39,7 +39,6 @@ class IssuesController < ApplicationController
   helper :attachments
   helper :queries
   include QueriesHelper
-  helper :timelog
 
   def index
     use_session = !request.format.csv?
@@ -67,10 +66,6 @@ class IssuesController < ApplicationController
           @issue_count = @query.issue_count
           @issues = @query.issues(:offset => @offset, :limit => @limit, :preload => preload)
           Issue.load_visible_relations(@issues) if include_in_api_response?('relations')
-          if User.current.allowed_to?(:view_time_entries, nil, :global => true)
-            Issue.load_visible_spent_hours(@issues)
-            Issue.load_visible_total_spent_hours(@issues)
-          end
         end
         format.atom do
           issues = @query.issues(:limit => Setting.feeds_limit.to_i)
@@ -106,21 +101,9 @@ class IssuesController < ApplicationController
       @allowed_statuses = @issue.new_statuses_allowed_to(User.current)
     end
 
-    if User.current.allowed_to?(:view_time_entries, @project)
-      Issue.load_visible_spent_hours([@issue])
-      Issue.load_visible_total_spent_hours([@issue])
-    end
-
     respond_to do |format|
       format.html do
         @priorities = IssuePriority.active
-        if @project.module_enabled?(:time_tracking)
-          @time_entry = TimeEntry.new(:issue => @issue, :project => @issue.project)
-          @time_entries = @issue.time_entries.visible.preload(:activity, :user)
-        else
-          @time_entry = nil
-          @time_entries = []
-        end
         @relation = IssueRelation.new
         retrieve_previous_and_next_issue_ids
         render :template => 'issues/show'
@@ -231,18 +214,6 @@ class IssuesController < ApplicationController
         format.html {render :action => 'edit'}
         format.api  {render_validation_errors(@issue)}
       end
-    end
-  end
-
-  def issue_tab
-    return render_error :status => 422 unless request.xhr?
-
-    tab = params[:name]
-
-    case tab
-    when 'time_entries'
-      @time_entries = @issue.time_entries.visible.preload(:activity, :user).to_a
-      render :partial => 'issues/tabs/time_entries', :locals => {:time_entries => @time_entries}
     end
   end
 
@@ -420,38 +391,6 @@ class IssuesController < ApplicationController
   def destroy
     raise Unauthorized unless @issues.all?(&:deletable?)
 
-    # all issues and their descendants are about to be deleted
-    issues_and_descendants_ids = Issue.self_and_descendants(@issues).pluck(:id)
-    time_entries = TimeEntry.where(:issue_id => issues_and_descendants_ids)
-    @hours = time_entries.sum(:hours).to_f
-
-    if @hours > 0
-      case params[:todo]
-      when 'destroy'
-        # nothing to do
-      when 'nullify'
-        if Setting.timelog_required_fields.include?('issue_id')
-          flash.now[:error] = l(:field_issue) + " " + ::I18n.t('activerecord.errors.messages.blank')
-          return
-        else
-          time_entries.update_all(:issue_id => nil)
-        end
-      when 'reassign'
-        reassign_to = @project && @project.issues.find_by_id(params[:reassign_to_id])
-        if reassign_to.nil?
-          flash.now[:error] = l(:error_issue_not_found_in_project)
-          return
-        elsif issues_and_descendants_ids.include?(reassign_to.id)
-          flash.now[:error] = l(:error_cannot_reassign_time_entries_to_an_issue_about_to_be_deleted)
-          return
-        else
-          time_entries.update_all(:issue_id => reassign_to.id, :project_id => reassign_to.project_id)
-        end
-      else
-        # display the destroy form if it's a user request
-        return unless api_request?
-      end
-    end
     @issues.each do |issue|
       begin
         issue.reload.destroy
@@ -548,10 +487,6 @@ class IssuesController < ApplicationController
   # Used by #edit and #update to set some common instance variables
   # from the params
   def update_issue_from_params
-    @time_entry = TimeEntry.new(:issue => @issue, :project => @issue.project)
-    if params[:time_entry]
-      @time_entry.safe_attributes = params[:time_entry]
-    end
     @issue.init_journal(User.current)
     issue_attributes = params[:issue]
     if issue_attributes && issue_attributes[:assigned_to_id] == 'me'
@@ -653,32 +588,18 @@ class IssuesController < ApplicationController
     @allowed_statuses = @issue.new_statuses_allowed_to(User.current)
   end
 
-  # Saves @issue and a time_entry from the parameters
+  # Saves @issue from the parameters
   def save_issue_with_child_records
     Issue.transaction do
-      if params[:time_entry] &&
-           (params[:time_entry][:hours].present? || params[:time_entry][:comments].present?) &&
-           User.current.allowed_to?(:log_time, @issue.project)
-        time_entry = @time_entry || TimeEntry.new
-        time_entry.project = @issue.project
-        time_entry.issue = @issue
-        time_entry.author = User.current
-        time_entry.user = User.current
-        time_entry.spent_on = User.current.today
-        time_entry.safe_attributes = params[:time_entry]
-        @issue.time_entries << time_entry
-      end
       call_hook(
         :controller_issues_edit_before_save,
         {:params => params, :issue => @issue,
-         :time_entry => time_entry,
          :journal => @issue.current_journal}
       )
       if @issue.save
         call_hook(
           :controller_issues_edit_after_save,
           {:params => params, :issue => @issue,
-           :time_entry => time_entry,
            :journal => @issue.current_journal}
         )
       else

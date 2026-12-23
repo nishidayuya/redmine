@@ -124,22 +124,6 @@ class Redmine::ApiTest::IssuesTest < Redmine::ApiTest::Base
     assert_select 'issues>issue>status[is_closed=true]'
   end
 
-  def test_index_should_include_spent_hours
-    Issue.delete_all
-    parent = Issue.generate!(:estimated_hours => 2.0)
-    child = Issue.generate!(:parent_id => parent.id, :estimated_hours => 3.0)
-    TimeEntry.create!(:project => parent.project, :issue => parent, :user => parent.author, :spent_on => parent.author.today,
-                      :hours => '2.5', :comments => '', :activity_id => TimeEntryActivity.first.id)
-    TimeEntry.create!(:project => child.project, :issue => child, :user => child.author, :spent_on => child.author.today,
-                      :hours => '2.5', :comments => '', :activity_id => TimeEntryActivity.first.id)
-
-    get '/issues.xml'
-
-    assert_select 'issues issue', 2
-    assert_select 'issues>issue>spent_hours', '2.5'
-    assert_select 'issues>issue>total_spent_hours', '5.0'
-  end
-
   def test_index_should_not_include_spent_hours
     r = Role.anonymous
     r.permissions.delete(:view_time_entries)
@@ -400,13 +384,13 @@ class Redmine::ApiTest::IssuesTest < Redmine::ApiTest::Base
     assert_nil children.last['children']
   end
 
-  test "GET /issues/:id.json with no spent time should return floats" do
+  test "GET /issues/:id.json should not contain spent hours" do
     issue = Issue.generate!
     get "/issues/#{issue.id}.json"
 
     json = ActiveSupport::JSON.decode(response.body)
-    assert_kind_of Float, json['issue']['spent_hours']
-    assert_kind_of Float, json['issue']['total_spent_hours']
+    assert_not json['issue'].key?('spent_hours')
+    assert_not json['issue'].key?('total_spent_hours')
   end
 
   def test_show_should_include_issue_attributes
@@ -543,23 +527,6 @@ class Redmine::ApiTest::IssuesTest < Redmine::ApiTest::Base
     end
   end
 
-  test "GET /issues/:id.xml should contains total_estimated_hours and total_spent_hours" do
-    parent = Issue.find(3)
-    parent.update_columns :estimated_hours => 2.0
-    child = Issue.generate!(:parent_issue_id => parent.id, :estimated_hours => 3.0)
-    TimeEntry.create!(:project => child.project, :issue => child, :user => child.author, :spent_on => child.author.today,
-                      :hours => '2.5', :comments => '', :activity_id => TimeEntryActivity.first.id)
-    get '/issues/3.xml'
-
-    assert_equal 'application/xml', response.media_type
-    assert_select 'issue' do
-      assert_select 'estimated_hours',       parent.estimated_hours.to_s
-      assert_select 'total_estimated_hours', (parent.estimated_hours.to_f + 3.0).to_s
-      assert_select 'spent_hours',           parent.spent_hours.to_s
-      assert_select 'total_spent_hours',     (parent.spent_hours.to_f + 2.5).to_s
-    end
-  end
-
   test "GET /issues/:id.xml should contains total_estimated_hours, and should not contains spent_hours and total_spent_hours when permission does not exists" do
     parent = Issue.find(3)
     parent.update_columns :estimated_hours => 2.0
@@ -576,39 +543,6 @@ class Redmine::ApiTest::IssuesTest < Redmine::ApiTest::Base
     end
   end
 
-  test "GET /issues/:id.xml should contains visible spent_hours only" do
-    user = User.find_by_login('jsmith')
-    Role.find(1).update(:time_entries_visibility => 'own')
-    parent = Issue.find(3)
-    child = Issue.generate!(:parent_issue_id => parent.id)
-    TimeEntry.generate!(:user => user, :hours => 5.5, :issue_id => parent.id)
-    TimeEntry.generate!(:user => user, :hours => 2, :issue_id => child.id)
-    TimeEntry.generate!(:user => User.find(1), :hours => 100, :issue_id => child.id)
-    get '/issues/3.xml', :headers => credentials(user.login)
-
-    assert_equal 'application/xml', response.media_type
-    assert_select 'issue' do
-      assert_select 'spent_hours',           '5.5'
-      assert_select 'total_spent_hours',     '7.5'
-    end
-  end
-
-  test "GET /issues/:id.json should contains total_estimated_hours and total_spent_hours" do
-    parent = Issue.find(3)
-    parent.update_columns :estimated_hours => 2.0
-    child = Issue.generate!(:parent_issue_id => parent.id, :estimated_hours => 3.0)
-    TimeEntry.create!(:project => child.project, :issue => child, :user => child.author, :spent_on => child.author.today,
-                      :hours => '2.5', :comments => '', :activity_id => TimeEntryActivity.first.id)
-    get '/issues/3.json'
-
-    assert_equal 'application/json', response.media_type
-    json = ActiveSupport::JSON.decode(response.body)
-    assert_equal parent.estimated_hours, json['issue']['estimated_hours']
-    assert_equal (parent.estimated_hours.to_f + 3.0), json['issue']['total_estimated_hours']
-    assert_equal parent.spent_hours, json['issue']['spent_hours']
-    assert_equal (parent.spent_hours.to_f + 2.5), json['issue']['total_spent_hours']
-  end
-
   test "GET /issues/:id.json should contains total_estimated_hours, and should not contains spent_hours and total_spent_hours when permission does not exists" do
     parent = Issue.find(3)
     parent.update_columns :estimated_hours => 2.0
@@ -622,22 +556,6 @@ class Redmine::ApiTest::IssuesTest < Redmine::ApiTest::Base
     assert_equal (parent.estimated_hours.to_f + 3.0), json['issue']['total_estimated_hours']
     assert_nil json['issue']['spent_hours']
     assert_nil json['issue']['total_spent_hours']
-  end
-
-  test "GET /issues/:id.json should contains visible spent_hours only" do
-    user = User.find_by_login('jsmith')
-    Role.find(1).update(:time_entries_visibility => 'own')
-    parent = Issue.find(3)
-    child = Issue.generate!(:parent_issue_id => parent.id)
-    TimeEntry.generate!(:user => user, :hours => 5.5, :issue_id => parent.id)
-    TimeEntry.generate!(:user => user, :hours => 2, :issue_id => child.id)
-    TimeEntry.generate!(:user => User.find(1), :hours => 100, :issue_id => child.id)
-    get '/issues/3.json', :headers => credentials(user.login)
-
-    assert_equal 'application/json', response.media_type
-    json = ActiveSupport::JSON.decode(response.body)
-    assert_equal 5.5, json['issue']['spent_hours']
-    assert_equal 7.5, json['issue']['total_spent_hours']
   end
 
   test "POST /issues.xml should create an issue with the attributes" do

@@ -33,24 +33,17 @@ class IssuesControllerTransactionTest < Redmine::ControllerTest
     @request.session[:user_id] = 2
 
     assert_no_difference 'Journal.count' do
-      assert_no_difference 'TimeEntry.count' do
-        put(
-          :update,
-          :params => {
-            :id => issue.id,
-            :issue => {
-              :fixed_version_id => 4,
-              :notes => 'My notes',
-              :lock_version => (issue.lock_version - 1)
-            },
-            :time_entry => {
-              :hours => '2.5',
-              :comments => '',
-              :activity_id => TimeEntryActivity.first.id
-            }
+      put(
+        :update,
+        :params => {
+          :id => issue.id,
+          :issue => {
+            :fixed_version_id => 4,
+            :notes => 'My notes',
+            :lock_version => (issue.lock_version - 1)
           }
-        )
-      end
+        }
+      )
     end
 
     assert_response :success
@@ -70,30 +63,23 @@ class IssuesControllerTransactionTest < Redmine::ControllerTest
     @request.session[:user_id] = 2
 
     assert_no_difference 'Journal.count' do
-      assert_no_difference 'TimeEntry.count' do
-        assert_difference 'Attachment.count' do
-          put(
-            :update,
-            :params => {
-              :id => issue.id,
-              :issue => {
-                :fixed_version_id => 4,
-                :notes => 'My notes',
-                :lock_version => (issue.lock_version - 1)
-              },
-              :attachments => {
-                '1' => {
-                  'file' => uploaded_test_file('testfile.txt', 'text/plain')
-                }
-              },
-              :time_entry => {
-                :hours => '2.5',
-                :comments => '',
-                :activity_id => TimeEntryActivity.first.id
+      assert_difference 'Attachment.count' do
+        put(
+          :update,
+          :params => {
+            :id => issue.id,
+            :issue => {
+              :fixed_version_id => 4,
+              :notes => 'My notes',
+              :lock_version => (issue.lock_version - 1)
+            },
+            :attachments => {
+              '1' => {
+                'file' => uploaded_test_file('testfile.txt', 'text/plain')
               }
             }
-          )
-        end
+          }
+        )
       end
     end
 
@@ -303,34 +289,6 @@ class IssuesControllerTransactionTest < Redmine::ControllerTest
     assert_redirected_to '/issues/1'
     issue = Issue.find(1)
     assert_nil issue.fixed_version_id
-  end
-
-  def test_put_update_with_spent_time_and_failure_should_not_add_spent_time
-    @request.session[:user_id] = 2
-
-    assert_no_difference('TimeEntry.count') do
-      put(
-        :update,
-        :params => {
-          :id => 1,
-          :issue => {
-            :subject => ''
-          },
-          :time_entry => {
-            :hours => '2:30',
-            :comments => 'should not be added',
-            :activity_id => TimeEntryActivity.first.id
-          }
-        }
-      )
-      assert_response :success
-    end
-
-    assert_select 'input[name=?][value=?]', 'time_entry[hours]', '2:30'
-    assert_select 'input[name=?][value=?]', 'time_entry[comments]', 'should not be added'
-    assert_select 'select[name=?]', 'time_entry[activity_id]' do
-      assert_select 'option[value=?][selected=selected]', TimeEntryActivity.first.id.to_s
-    end
   end
 
   def test_index_should_rescue_invalid_sql_query

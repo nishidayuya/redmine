@@ -20,9 +20,7 @@ on `file://` URLs, nor over plain HTTP on hosts other than `localhost`. Only
 Sign in as `admin` with the password `admin`; Redmine then asks to change it.
 
 The first start downloads about 80 MB (`redmine.wasm.gz`, PGlite and the initial
-database), and every start, reloading `redmine.html`, takes about 10 seconds
-on a desktop computer with the server above (about 25 seconds with Python's
-`http.server`, in the same environment).
+database).
 
 ## How it works
 

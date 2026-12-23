@@ -348,8 +348,8 @@ module QueriesHelper
     query_name = params[:query_name].presence || query.name
     query_name = default_name if query_name == '_' || query_name.blank?
 
-    # Convert file names using the same rules as Wiki titles
-    filename_for_content_disposition(Wiki.titleize(query_name).downcase)
+    # Replace spaces with _ and remove unwanted characters
+    filename_for_content_disposition(query_name.gsub(/\s+/, '_').delete(',./?;|:').downcase)
   end
 
   # Retrieve query from session or build a new query

@@ -27,8 +27,7 @@ class Redmine::NotifiableTest < ActiveSupport::TestCase
     %w(issue_added issue_updated issue_note_added issue_status_updated
        issue_assigned_to_updated issue_priority_updated issue_fixed_version_updated issue_attachment_added news_added
        news_comment_added document_added file_added
-       message_posted
-       wiki_content_added wiki_content_updated).each do |notifiable|
+       message_posted).each do |notifiable|
       assert(
         Redmine::Notifiable.all.collect(&:name).include?(notifiable),
         "missing #{notifiable}"

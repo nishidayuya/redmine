@@ -1098,8 +1098,6 @@ class User < Principal
     TimeEntry.where(['user_id = ?', id]).update_all(['user_id = ?', substitute.id])
     Token.where('user_id = ?', id).delete_all
     Watcher.where('user_id = ?', id).delete_all
-    WikiContent.where(['author_id = ?', id]).update_all(['author_id = ?', substitute.id])
-    WikiContentVersion.where(['author_id = ?', id]).update_all(['author_id = ?', substitute.id])
     remove_user_custom_field_references
   end
 

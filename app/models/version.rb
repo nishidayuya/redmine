@@ -312,10 +312,6 @@ class Version < ApplicationRecord
     @visible_fixed_issues ||= fixed_issues.visible
   end
 
-  def wiki_page
-    @wiki_page ||= project.wiki&.find_page(wiki_page_title) if wiki_page_title.present?
-  end
-
   def to_s; name end
 
   def to_s_with_project

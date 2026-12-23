@@ -260,7 +260,10 @@ class ProjectTest < ActiveSupport::TestCase
     assert_equal 0, Issue.count
     assert_equal 0, Journal.count
     assert_equal 0, JournalDetail.count
-    assert_equal 0, Attachment.count, "Attachments were not deleted: #{Attachment.all.inspect}"
+    # The attachments of the wiki pages in the fixtures belong to no project
+    # since the wiki was removed.
+    attachments = Attachment.where.not(:container_type => 'WikiPage')
+    assert_equal 0, attachments.count, "Attachments were not deleted: #{attachments.to_a.inspect}"
     assert_equal 0, EnabledModule.count
     assert_equal 0, IssueCategory.count
     assert_equal 0, IssueRelation.count
@@ -272,10 +275,6 @@ class ProjectTest < ActiveSupport::TestCase
     assert_equal 0, TimeEntry.count
     assert_equal 0, Version.count
     assert_equal 0, Watcher.count
-    assert_equal 0, Wiki.count
-    assert_equal 0, WikiPage.count
-    assert_equal 0, WikiContent.count
-    assert_equal 0, WikiContentVersion.count
     assert_equal 0, Project.connection.select_all("SELECT * FROM projects_trackers").count
     assert_equal 0, Project.connection.select_all("SELECT * FROM custom_fields_projects").count
     assert_equal 0, CustomValue.where(:customized_type => ['Project', 'Issue', 'TimeEntry', 'Version']).count

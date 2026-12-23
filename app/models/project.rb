@@ -50,7 +50,6 @@ class Project < ApplicationRecord
   has_many :news, lambda {includes(:author)}, :dependent => :destroy
   has_many :issue_categories, lambda {order(:name)}, :dependent => :delete_all
   has_many :boards, lambda {order(:position)}, :inverse_of => :project, :dependent => :destroy
-  has_one :wiki, :dependent => :destroy
   # Custom field for the project issues
   has_and_belongs_to_many :issue_custom_fields,
                           lambda {order(:position)},
@@ -951,7 +950,6 @@ class Project < ApplicationRecord
 
   # Copies and saves the Project instance based on the +project+.
   # Duplicates the source project's:
-  # * Wiki
   # * Versions
   # * Categories
   # * Issues
@@ -967,7 +965,7 @@ class Project < ApplicationRecord
   def copy(project, options={})
     project = Project.find(project) unless project.is_a?(Project)
 
-    to_be_copied = %w(members wiki versions issue_categories issues queries boards documents)
+    to_be_copied = %w(members versions issue_categories issues queries boards documents)
     to_be_copied = to_be_copied & Array.wrap(options[:only]) unless options[:only].nil?
 
     Project.transaction do
@@ -1107,40 +1105,6 @@ class Project < ApplicationRecord
     elsif parent_id_changed?
       unless parent.nil? || (parent.active? && move_possible?(parent))
         errors.add(:parent_id, :invalid)
-      end
-    end
-  end
-
-  # Copies wiki from +project+
-  def copy_wiki(project)
-    # Check that the source project has a wiki first
-    unless project.wiki.nil?
-      wiki = self.wiki || Wiki.new
-      wiki.attributes = project.wiki.attributes.dup.except("id", "project_id")
-      wiki_pages_map = {}
-      project.wiki.pages.each do |page|
-        # Skip pages without content
-        next if page.content.nil?
-
-        new_wiki_content =
-          WikiContent.new(page.content.attributes.dup.except("id", "page_id", "updated_on"))
-        new_wiki_page =
-          WikiPage.new(page.attributes.dup.except("id", "wiki_id", "created_on", "parent_id"))
-        new_wiki_page.content = new_wiki_content
-        wiki.pages << new_wiki_page
-        new_wiki_page.attachments =
-          page.attachments.map{|attachement| attachement.copy(:container => new_wiki_page)}
-        wiki_pages_map[page.id] = new_wiki_page
-      end
-
-      self.wiki = wiki
-      wiki.save
-      # Reproduce page hierarchy
-      project.wiki.pages.each do |page|
-        if page.parent_id && wiki_pages_map[page.id]
-          wiki_pages_map[page.id].parent = wiki_pages_map[page.parent_id]
-          wiki_pages_map[page.id].save
-        end
       end
     end
   end

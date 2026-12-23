@@ -285,8 +285,6 @@ default_projects_modules:
   - news
   - documents
   - files
-  - wiki
-  - repository
   - boards
   - calendar
   - gantt

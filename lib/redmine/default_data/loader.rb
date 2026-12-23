@@ -76,10 +76,6 @@ module Redmine
                   :view_news,
                   :comment_news,
                   :view_documents,
-                  :view_wiki_pages,
-                  :view_wiki_edits,
-                  :edit_wiki_pages,
-                  :delete_wiki_pages,
                   :view_messages,
                   :add_messages,
                   :edit_own_messages,
@@ -105,8 +101,6 @@ module Redmine
                   :view_news,
                   :comment_news,
                   :view_documents,
-                  :view_wiki_pages,
-                  :view_wiki_edits,
                   :view_messages,
                   :add_messages,
                   :edit_own_messages,
@@ -125,8 +119,6 @@ module Redmine
                                                             :view_news,
                                                             :comment_news,
                                                             :view_documents,
-                                                            :view_wiki_pages,
-                                                            :view_wiki_edits,
                                                             :view_messages,
                                                             :add_messages,
                                                             :view_files]
@@ -137,8 +129,6 @@ module Redmine
                                                            :view_time_entries,
                                                            :view_news,
                                                            :view_documents,
-                                                           :view_wiki_pages,
-                                                           :view_wiki_edits,
                                                            :view_messages,
                                                            :view_files]
 

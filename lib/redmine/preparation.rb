@@ -116,21 +116,6 @@ module Redmine
           map.permission :manage_files, {:files => [:new, :create], :attachments => :upload}, :require => :loggedin
         end
 
-        map.project_module :wiki do |map|
-          map.permission :view_wiki_pages, {:wiki => [:index, :show, :special, :date_index], :auto_complete => [:wiki_pages]}, :read => true
-          map.permission :view_wiki_edits, {:wiki => [:history, :diff, :annotate]}, :read => true
-          map.permission :export_wiki_pages, {:wiki => [:export]}, :read => true
-          map.permission :edit_wiki_pages, :wiki => [:new, :edit, :update, :preview, :add_attachment], :attachments => :upload
-          map.permission :rename_wiki_pages, {:wiki => :rename}, :require => :member
-          map.permission :delete_wiki_pages, {:wiki => [:destroy, :destroy_version]}, :require => :member
-          map.permission :delete_wiki_pages_attachments, {}
-          map.permission :view_wiki_page_watchers, {}, :read => true
-          map.permission :add_wiki_page_watchers, {:watchers => [:new, :create, :autocomplete_for_user, :autocomplete_for_mention]}
-          map.permission :delete_wiki_page_watchers, {:watchers => :destroy}
-          map.permission :protect_wiki_pages, {:wiki => :protect}, :require => :member
-          map.permission :manage_wiki, {:wikis => :destroy, :wiki => :rename}, :require => :member
-        end
-
         map.project_module :boards do |map|
           map.permission :view_messages, {:boards => [:index, :show], :messages => [:show]}, :read => true
           map.permission :add_messages, {:messages => [:new, :reply, :quote], :attachments => :upload}
@@ -323,9 +308,6 @@ module Redmine
         menu.push :new_document, {:controller => 'documents', :action => 'new'},
                   :param => :project_id, :caption => :label_document_new,
                   :parent => :new_object
-        menu.push :new_wiki_page, {:controller => 'wiki', :action => 'new'},
-                  :param => :project_id, :caption => :label_wiki_page_new,
-                  :parent => :new_object
         menu.push :new_file, {:controller => 'files', :action => 'new'},
                   :param => :project_id, :caption => :label_attachment_new,
                   :parent => :new_object
@@ -369,9 +351,6 @@ module Redmine
                   :param => :project_id, :caption => :label_news_plural
         menu.push :documents, {:controller => 'documents', :action => 'index'},
                   :param => :project_id, :caption => :label_document_plural
-        menu.push :wiki, {:controller => 'wiki', :action => 'show', :id => nil},
-                  :param => :project_id,
-                  :if => Proc.new {|p| p.wiki && !p.wiki.new_record?}
         menu.push :boards, {:controller => 'boards', :action => 'index', :id => nil},
                   :param => :project_id,
                   :if => Proc.new {|p| p.boards.any?}, :caption => :label_board_plural
@@ -386,7 +365,6 @@ module Redmine
         activity.register :news
         activity.register :documents, :class_name => %w(Document Attachment)
         activity.register :files, :class_name => 'Attachment'
-        activity.register :wiki_edits, :class_name => 'WikiContentVersion', :default => false
         activity.register :messages, :default => false
         activity.register :time_entries, :default => false
       end
@@ -395,7 +373,6 @@ module Redmine
         search.register :issues
         search.register :news
         search.register :documents
-        search.register :wiki_pages
         search.register :messages
         search.register :projects
       end

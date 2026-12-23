@@ -23,19 +23,4 @@ class EnabledModule < ApplicationRecord
 
   validates_presence_of :name
   validates_uniqueness_of :name, :scope => :project_id, :case_sensitive => true
-
-  after_create :module_enabled
-
-  private
-
-  # after_create callback used to do things when a module is enabled
-  def module_enabled
-    case name
-    when 'wiki'
-      # Create a wiki with a default start page
-      if project && project.wiki.nil?
-        Wiki.create_default(project)
-      end
-    end
-  end
 end

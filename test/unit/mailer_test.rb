@@ -300,8 +300,7 @@ class MailerTest < ActiveSupport::TestCase
 
   def test_list_id_header_should_include_project_identifier
     with_settings :mail_from => 'Redmine <redmine@example.net>' do
-      content = WikiContent.find(1)
-      Mailer.deliver_wiki_content_added(content)
+      Mailer.deliver_issue_add(Issue.find(1))
       mail = last_email
       assert_equal '<ecookbook.redmine.example.net>', mail.header['List-Id'].to_s
     end
@@ -780,57 +779,6 @@ class MailerTest < ActiveSupport::TestCase
                       :text => 'testfile.txt'
       end
     end
-  end
-
-  def test_wiki_content_added
-    content = WikiContent.find(1)
-    assert_difference 'ActionMailer::Base.deliveries.size', 2 do
-      assert Mailer.deliver_wiki_content_added(content)
-      assert_select_email do
-        assert_select 'a[href=?]',
-                      'http://localhost:3000/projects/ecookbook/wiki/CookBook_documentation',
-                      :text => 'CookBook documentation'
-      end
-    end
-  end
-
-  def test_wiki_content_added_should_notify_mentioned_users_in_content
-    content = WikiContent.new(text: 'Hello @admin.', author_id: 1, page_id: 1)
-    content.save!
-
-    ActionMailer::Base.deliveries.clear
-    Mailer.deliver_wiki_content_added(content)
-
-    # @jsmith and @dlopper are members of the project
-    # admin is mentioned in the notes
-    # @dlopper won't receive duplicated notifications
-    assert_equal 3, ActionMailer::Base.deliveries.size
-    assert_include User.find(1).mail, recipients
-  end
-
-  def test_wiki_content_updated
-    content = WikiContent.find(1)
-    assert Mailer.deliver_wiki_content_updated(content)
-    assert_select_email do
-      assert_select 'a[href=?]',
-                    'http://localhost:3000/projects/ecookbook/wiki/CookBook_documentation',
-                    :text => 'CookBook documentation'
-    end
-  end
-
-  def test_wiki_content_updated_should_notify_mentioned_users_in_updated_content
-    content = WikiContent.find(1)
-    content.update(text: 'Hello @admin.')
-    content.save!
-
-    ActionMailer::Base.deliveries.clear
-    Mailer.deliver_wiki_content_updated(content)
-
-    # @jsmith and @dlopper are members of the project
-    # admin is mentioned in the notes
-    # @dlopper won't receive duplicated notifications
-    assert_equal 3, ActionMailer::Base.deliveries.size
-    assert_include User.find(1).mail, recipients
   end
 
   def test_register

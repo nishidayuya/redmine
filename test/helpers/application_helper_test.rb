@@ -556,313 +556,6 @@ class ApplicationHelperTest < Redmine::HelperTest
     end
   end
 
-  def test_wiki_links
-    User.current = User.find_by_login('jsmith')
-    russian_eacape = CGI.escape(@russian_test)
-    to_test = {
-      '[[CookBook documentation]]' =>
-          link_to("CookBook documentation",
-                  "/projects/ecookbook/wiki/CookBook_documentation",
-                  :class => "wiki-page"),
-      '[[Another page|Page]]' =>
-          link_to("Page",
-                  "/projects/ecookbook/wiki/Another_page",
-                  :class => "wiki-page"),
-      # title content should be formatted
-      '[[Another page|With _styled_ *title*]]' =>
-          link_to("With <em>styled</em> <strong>title</strong>".html_safe,
-                  "/projects/ecookbook/wiki/Another_page",
-                  :class => "wiki-page"),
-      '[[Another page|With title containing <strong>HTML entities &amp; markups</strong>]]' =>
-          link_to("With title containing &lt;strong&gt;HTML entities &amp; markups&lt;/strong&gt;".html_safe,
-                  "/projects/ecookbook/wiki/Another_page",
-                  :class => "wiki-page"),
-      # link with anchor
-      '[[CookBook documentation#One-section]]' =>
-          link_to("CookBook documentation",
-                  "/projects/ecookbook/wiki/CookBook_documentation#One-section",
-                  :class => "wiki-page"),
-      '[[Another page#anchor|Page]]' =>
-          link_to("Page",
-                  "/projects/ecookbook/wiki/Another_page#anchor",
-                  :class => "wiki-page"),
-      # UTF8 anchor
-      "[[Another_page##{@russian_test}|#{@russian_test}]]" =>
-          link_to(@russian_test,
-                  "/projects/ecookbook/wiki/Another_page##{russian_eacape}",
-                  :class => "wiki-page"),
-      # link to anchor
-      '[[#anchor]]' =>
-          link_to("#anchor",
-                  "#anchor",
-                  :class => "wiki-page"),
-      '[[#anchor|One-section]]' =>
-          link_to("One-section",
-                  "#anchor",
-                  :class => "wiki-page"),
-      # page that doesn't exist
-      '[[Unknown page]]' =>
-          link_to("Unknown page",
-                  "/projects/ecookbook/wiki/Unknown_page",
-                  :class => "wiki-page new"),
-      '[[Unknown page|404]]' =>
-          link_to("404",
-                  "/projects/ecookbook/wiki/Unknown_page",
-                  :class => "wiki-page new"),
-      # link to another project wiki
-      '[[onlinestore:]]' =>
-          link_to("onlinestore",
-                  "/projects/onlinestore/wiki",
-                  :class => "wiki-page"),
-      '[[onlinestore:|Wiki]]' =>
-          link_to("Wiki",
-                  "/projects/onlinestore/wiki",
-                  :class => "wiki-page"),
-      '[[onlinestore:Start page]]' =>
-          link_to("Start page",
-                  "/projects/onlinestore/wiki/Start_page",
-                  :class => "wiki-page"),
-      '[[onlinestore:Start page|Text]]' =>
-          link_to("Text",
-                  "/projects/onlinestore/wiki/Start_page",
-                  :class => "wiki-page"),
-      '[[onlinestore:Unknown page]]' =>
-          link_to("Unknown page",
-                  "/projects/onlinestore/wiki/Unknown_page",
-                  :class => "wiki-page new"),
-      # struck through link
-      '-[[Another page|Page]]-' =>
-          "<del>".html_safe +
-            link_to("Page",
-                    "/projects/ecookbook/wiki/Another_page",
-                    :class => "wiki-page").html_safe +
-            "</del>".html_safe,
-      '-[[Another page|Page]] link-' =>
-          "<del>".html_safe +
-            link_to("Page",
-                    "/projects/ecookbook/wiki/Another_page",
-                    :class => "wiki-page").html_safe +
-            " link</del>".html_safe,
-      # escaping
-      '![[Another page|Page]]' => '[[Another page|Page]]',
-      # project does not exist
-      '[[unknowproject:Start]]' => '[[unknowproject:Start]]',
-      '[[unknowproject:Start|Page title]]' => '[[unknowproject:Start|Page title]]',
-      # missing permission to view wiki in project
-      '[[private-child:]]' => '[[private-child:]]',
-      '[[private-child:Wiki]]' => '[[private-child:Wiki]]',
-    }
-    @project = Project.find(1)
-    with_settings :text_formatting => 'textile' do
-      to_test.each {|text, result| assert_equal "<p>#{result}</p>", textilizable(text)}
-    end
-  end
-
-  def test_wiki_links_with_special_characters_should_work_in_textile
-    to_test = wiki_links_with_special_characters
-
-    @project = Project.find(1)
-    with_settings :text_formatting => 'textile' do
-      to_test.each {|text, result| assert_equal "<p>#{result}</p>", textilizable(text)}
-    end
-  end
-
-  def test_wiki_links_with_special_characters_should_work_in_markdown
-    to_test = wiki_links_with_special_characters
-
-    @project = Project.find(1)
-    with_settings :text_formatting => 'common_mark' do
-      to_test.each {|text, result| assert_equal "<p>#{result}</p>", textilizable(text).strip}
-    end
-  end
-
-  def test_wiki_links_with_square_brackets_in_project_name
-    User.current = User.find_by_login('jsmith')
-
-    another_project = Project.find(1) # eCookbook
-    another_project.name = "[foo]#{another_project.name}"
-    another_project.save
-
-    page = another_project.wiki.find_page('Another page')
-    page.title = "[bar]#{page.title}"
-    page.save
-
-    to_test = {
-      '[[[foo]eCookbook:]]' =>
-          link_to("[foo]eCookbook",
-                  "/projects/ecookbook/wiki",
-                  :class => "wiki-page"),
-      '[[[foo]eCookbook:CookBook documentation]]' =>
-          link_to("CookBook documentation",
-                  "/projects/ecookbook/wiki/CookBook_documentation",
-                  :class => "wiki-page"),
-      '[[[foo]eCookbook:[bar]Another page]]' =>
-          link_to("[bar]Another page",
-                  "/projects/ecookbook/wiki/%5Bbar%5DAnother_page",
-                  :class => "wiki-page"),
-      '[[[foo]eCookbook:Unknown page]]' =>
-          link_to("Unknown page",
-                  "/projects/ecookbook/wiki/Unknown_page",
-                  :class => "wiki-page new"),
-      '[[[foo]eCookbook:[baz]Unknown page]]' =>
-          link_to("[baz]Unknown page",
-                  "/projects/ecookbook/wiki/%5Bbaz%5DUnknown_page",
-                  :class => "wiki-page new"),
-    }
-    @project = Project.find(2)  # OnlineStore
-    with_settings :text_formatting => 'textile' do
-      to_test.each {|text, result| assert_equal "<p>#{result}</p>", textilizable(text)}
-    end
-    with_settings :text_formatting => 'common_mark' do
-      to_test.each {|text, result| assert_equal "<p>#{result}</p>", textilizable(text).strip}
-    end
-  end
-
-  def test_wiki_links_within_local_file_generation_context
-    to_test = {
-      # link to a page
-      '[[CookBook documentation]]' =>
-         link_to("CookBook documentation", "CookBook_documentation.html",
-                 :class => "wiki-page"),
-      '[[CookBook documentation|documentation]]' =>
-         link_to("documentation", "CookBook_documentation.html",
-                 :class => "wiki-page"),
-      '[[CookBook documentation#One-section]]' =>
-         link_to("CookBook documentation", "CookBook_documentation.html#One-section",
-                 :class => "wiki-page"),
-      '[[CookBook documentation#One-section|documentation]]' =>
-         link_to("documentation", "CookBook_documentation.html#One-section",
-                 :class => "wiki-page"),
-      # page that doesn't exist
-      '[[Unknown page]]' =>
-         link_to("Unknown page", "Unknown_page.html",
-                 :class => "wiki-page new"),
-      '[[Unknown page|404]]' =>
-         link_to("404", "Unknown_page.html",
-                 :class => "wiki-page new"),
-      '[[Unknown page#anchor]]' =>
-         link_to("Unknown page", "Unknown_page.html#anchor",
-                 :class => "wiki-page new"),
-      '[[Unknown page#anchor|404]]' =>
-         link_to("404", "Unknown_page.html#anchor",
-                 :class => "wiki-page new"),
-    }
-    @project = Project.find(1)
-    with_settings :text_formatting => 'textile' do
-      to_test.each do |text, result|
-        assert_equal "<p>#{result}</p>", textilizable(text, :wiki_links => :local)
-      end
-    end
-  end
-
-  def test_wiki_links_within_wiki_page_context
-    page = WikiPage.find_by_title('Another_page')
-    to_test = {
-      '[[CookBook documentation]]' =>
-         link_to("CookBook documentation",
-                 "/projects/ecookbook/wiki/CookBook_documentation",
-                 :class => "wiki-page"),
-      '[[CookBook documentation|documentation]]' =>
-         link_to("documentation",
-                 "/projects/ecookbook/wiki/CookBook_documentation",
-                 :class => "wiki-page"),
-      '[[CookBook documentation#One-section]]' =>
-         link_to("CookBook documentation",
-                 "/projects/ecookbook/wiki/CookBook_documentation#One-section",
-                 :class => "wiki-page"),
-      '[[CookBook documentation#One-section|documentation]]' =>
-         link_to("documentation",
-                 "/projects/ecookbook/wiki/CookBook_documentation#One-section",
-                 :class => "wiki-page"),
-      # link to the current page
-      '[[Another page]]' =>
-         link_to("Another page",
-                 "/projects/ecookbook/wiki/Another_page",
-                 :class => "wiki-page"),
-      '[[Another page|Page]]' =>
-         link_to("Page",
-                 "/projects/ecookbook/wiki/Another_page",
-                 :class => "wiki-page"),
-      '[[Another page#anchor]]' =>
-         link_to("Another page",
-                 "#anchor",
-                 :class => "wiki-page"),
-      '[[Another page#anchor|Page]]' =>
-         link_to("Page",
-                 "#anchor",
-                 :class => "wiki-page"),
-      # page that doesn't exist
-      '[[Unknown page]]' =>
-         link_to("Unknown page",
-                 "/projects/ecookbook/wiki/Unknown_page?parent=Another_page",
-                 :class => "wiki-page new"),
-      '[[Unknown page|404]]' =>
-         link_to("404",
-                 "/projects/ecookbook/wiki/Unknown_page?parent=Another_page",
-                 :class => "wiki-page new"),
-      '[[Unknown page#anchor]]' =>
-         link_to("Unknown page",
-                 "/projects/ecookbook/wiki/Unknown_page?parent=Another_page#anchor",
-                 :class => "wiki-page new"),
-      '[[Unknown page#anchor|404]]' =>
-         link_to("404",
-                 "/projects/ecookbook/wiki/Unknown_page?parent=Another_page#anchor",
-                 :class => "wiki-page new"),
-    }
-    @project = Project.find(1)
-    with_settings :text_formatting => 'textile' do
-      to_test.each do |text, result|
-        assert_equal "<p>#{result}</p>",
-                     textilizable(WikiContent.new(:text => text, :page => page), :text)
-      end
-    end
-  end
-
-  def test_wiki_links_anchor_option_should_prepend_page_title_to_href
-    to_test = {
-      # link to a page
-      '[[CookBook documentation]]' =>
-          link_to("CookBook documentation",
-                  "#CookBook_documentation",
-                  :class => "wiki-page"),
-      '[[CookBook documentation|documentation]]' =>
-          link_to("documentation",
-                  "#CookBook_documentation",
-                  :class => "wiki-page"),
-      '[[CookBook documentation#One-section]]' =>
-          link_to("CookBook documentation",
-                  "#CookBook_documentation_One-section",
-                  :class => "wiki-page"),
-      '[[CookBook documentation#One-section|documentation]]' =>
-          link_to("documentation",
-                  "#CookBook_documentation_One-section",
-                  :class => "wiki-page"),
-      # page that doesn't exist
-      '[[Unknown page]]' =>
-          link_to("Unknown page",
-                  "#Unknown_page",
-                  :class => "wiki-page new"),
-      '[[Unknown page|404]]' =>
-          link_to("404",
-                  "#Unknown_page",
-                  :class => "wiki-page new"),
-      '[[Unknown page#anchor]]' =>
-          link_to("Unknown page",
-                  "#Unknown_page_anchor",
-                  :class => "wiki-page new"),
-      '[[Unknown page#anchor|404]]' =>
-          link_to("404",
-                  "#Unknown_page_anchor",
-                  :class => "wiki-page new"),
-    }
-    @project = Project.find(1)
-    with_settings :text_formatting => 'textile' do
-      to_test.each do |text, result|
-        assert_equal "<p>#{result}</p>", textilizable(text, :wiki_links => :anchor)
-      end
-    end
-  end
-
   def test_html_tags
     to_test = {
       "<div>content</div>" => "<p>&lt;div&gt;content&lt;/div&gt;</p>",
@@ -920,34 +613,24 @@ class ApplicationHelperTest < Redmine::HelperTest
     end
   end
 
-  def test_pre_content_should_not_parse_wiki_and_redmine_links
+  def test_pre_content_should_not_parse_redmine_links
     raw = <<~RAW
-      [[CookBook documentation]]
-
       #1
 
       <pre>
-      [[CookBook documentation]]
-
       #1
       </pre>
     RAW
-    result1 = link_to("CookBook documentation",
-                      "/projects/ecookbook/wiki/CookBook_documentation",
-                      :class => "wiki-page")
     result2 = link_to('#1',
                       "/issues/1",
                       :class => Issue.find(1).css_classes,
                       :title => "Bug: Cannot print recipes (New)")
     pre = <<~PRE
       <pre data-clipboard-target="pre">
-      [[CookBook documentation]]
-
       #1
       </pre>
     PRE
     expected = <<~EXPECTED
-      <p>#{result1}</p>
       <p>#{result2}</p>
       #{pre_wrapper(pre)}
     EXPECTED
@@ -1029,20 +712,6 @@ class ApplicationHelperTest < Redmine::HelperTest
     assert_equal "line 1\nline 2\n", syntax_highlight("test.txt", "line 1\rline 2\r\n")
   end
 
-  def test_wiki_links_in_tables
-    text = "|[[Page|Link title]]|[[Other Page|Other title]]|\n|Cell 21|[[Last page]]|"
-    link1 = link_to("Link title", "/projects/ecookbook/wiki/Page", :class => "wiki-page new")
-    link2 = link_to("Other title", "/projects/ecookbook/wiki/Other_Page", :class => "wiki-page new")
-    link3 = link_to("Last page", "/projects/ecookbook/wiki/Last_page", :class => "wiki-page new")
-    result = "<tr><td>#{link1}</td>" +
-               "<td>#{link2}</td>" +
-               "</tr><tr><td>Cell 21</td><td>#{link3}</td></tr>"
-    @project = Project.find(1)
-    with_settings :text_formatting => 'textile' do
-      assert_equal "<table><tbody>#{result}</tbody></table>", textilizable(text).gsub(/[\t\n]/, '')
-    end
-  end
-
   def test_text_formatting
     to_test = {
       '*_+bold, italic and underline+_*' => '<strong><em><ins>bold, italic and underline</ins></em></strong>',
@@ -1090,42 +759,14 @@ class ApplicationHelperTest < Redmine::HelperTest
     {'textile' => 'h1.', 'common_mark' => '#'}.each do |format, prefix|
       with_settings :text_formatting => format do
         headings.each do |heading, (anchor, escaped_heading)|
-          raw = "{{toc}}\n\n#{prefix} #{heading}\n\n[[##{anchor}|Wiki link]]"
+          raw = "{{toc}}\n\n#{prefix} #{heading}"
           html = textilizable(raw)
 
           assert_select_in html, 'a[name=?]', anchor, :count => 1
           assert_select_in html, 'h1 a.wiki-anchor[href=?]', "##{anchor}", :count => 1
           assert_include %(<a href="##{anchor}">#{escaped_heading}</a>), html
-          assert_select_in html, 'a.wiki-page[href=?]', "##{anchor}", :text => 'Wiki link'
         end
       end
-    end
-  end
-
-  def test_headings_in_wiki_single_page_export_should_be_prepended_with_page_title
-    page = WikiPage.new(:title => 'Page Title', :wiki_id => 1)
-    content = WikiContent.new(:text => 'h1. Some heading', :page => page)
-    expected =
-      %|<a name="Page_Title_Some-heading"></a>\n<h1 >Some heading| +
-        %|<a href="#Page_Title_Some-heading" class="wiki-anchor">&para;</a></h1>|
-    with_settings :text_formatting => 'textile' do
-      assert_equal expected, textilizable(content, :text, :wiki_links => :anchor)
-    end
-  end
-
-  def test_headings_in_html_export_of_all_wiki_pages_should_escape_page_title_in_anchors
-    title = 'x"onmouseover="alert(1)"'
-    page = WikiPage.new(:title => title, :wiki_id => 1)
-    content = WikiContent.new(:text => "{{toc}}\n\nh1. Heading", :page => page)
-    @project = Project.find(1)
-    with_settings :text_formatting => 'textile' do
-      html = Nokogiri::HTML5.fragment(textilizable(content, :text, :wiki_links => :anchor))
-      assert_empty html.css('[onmouseover]')
-      assert_equal 'X"onmouseover="alert(1)"_Heading', html.at_css('a[name]')['name']
-      assert_equal ['#X"onmouseover="alert(1)"_Heading'] * 2, html.css('ul.toc a, a.wiki-anchor').pluck('href')
-
-      link = Nokogiri::HTML5.fragment(textilizable("[[#{title}#Heading]]", :wiki_links => :anchor))
-      assert_equal '#X"onmouseover="alert(1)"_Heading', link.at_css('a')['href']
     end
   end
 
@@ -1138,11 +779,11 @@ class ApplicationHelperTest < Redmine::HelperTest
 
       Lorem ipsum dolor sit amet, consectetuer adipiscing elit. Maecenas sed libero.
 
-      h2. Subtitle with a [[Wiki]] link
+      h2. Subtitle with a Wiki link
 
       Nullam commodo metus accumsan nulla. Curabitur lobortis dui id dolor.
 
-      h2. Subtitle with [[Wiki|another Wiki]] link
+      h2. Subtitle with another Wiki link
 
       h2. Subtitle with %{color:red}red text%
 
@@ -1222,26 +863,6 @@ class ApplicationHelperTest < Redmine::HelperTest
     end
   end
 
-  def test_table_of_content_should_contain_included_page_headings
-    set_language_if_valid 'en'
-    raw = <<~RAW
-      {{toc}}
-
-      h1. Included
-
-      {{include(Child_1)}}
-    RAW
-    expected = '<ul class="toc">' +
-               '<li><strong>Table of contents</strong></li>' +
-               '<li><a href="#Included">Included</a></li>' +
-               '<li><a href="#Child-page-1">Child page 1</a></li>' +
-               '</ul>'
-    @project = Project.find(1)
-    with_settings :text_formatting => 'textile' do
-      assert textilizable(raw).delete("\n").include?(expected)
-    end
-  end
-
   def test_toc_with_textile_formatting_should_be_parsed
     with_settings :text_formatting => 'textile' do
       assert_select_in textilizable("{{toc}}\n\nh1. Heading"), 'ul.toc li', :text => 'Heading'
@@ -1266,7 +887,7 @@ class ApplicationHelperTest < Redmine::HelperTest
 
       Lorem ipsum dolor sit amet, consectetuer adipiscing elit. Maecenas sed libero.
 
-      h2. Subtitle with a [[Wiki]] link
+      h2. Subtitle with a Wiki link
 
       h2. Subtitle with *some* _modifiers_
 
@@ -1417,123 +1038,6 @@ class ApplicationHelperTest < Redmine::HelperTest
     end
   end
 
-  def test_section_edit_links_should_ignore_headings_from_include_macro
-    raw = <<~RAW
-      # Test Wiki
-
-      ## Some local heading
-
-      Local text
-
-      {{include(Included_page)}}
-
-      ## More local heading
-
-      More local text
-    RAW
-    @project = Project.find(1)
-    set_language_if_valid 'en'
-    with_settings :text_formatting => 'common_mark' do
-      page = WikiPage.new(:wiki => Wiki.find(1), :title => 'Included_page')
-      page.content = WikiContent.new(
-        :text => "# Included Heading 1\n\n## Included Heading 2\n\nIncluded text\n",
-        :author => User.find(1))
-      page.save!
-
-      result =
-        textilizable(
-          raw,
-          :edit_section_links =>
-            {:controller => 'wiki', :action => 'edit',
-            :project_id => '1', :id => 'Test'}
-        ).delete("\n")
-
-      # Headings of the included page are rendered...
-      assert_include 'Included Heading 2', result
-      # ...but they are not sections of this page, so they must not get edit links
-      assert_equal %w(2 3), result.scan(/edit\?section=(\d+)/).flatten
-
-      # More local heading should have section=3 edit link
-      assert_match(
-        Regexp.new(
-          '<div class="contextual heading-2" title="Edit this section" id="section-3">' \
-          '<a class="icon-only icon-edit" href="/projects/1/wiki/Test/edit\\?section=3">' \
-          '<svg class="s18 icon-svg" aria-hidden="true"><use href="/assets/icons-.*\\.svg#icon--edit"></use></svg>' \
-          '<span class="icon-label">Edit this section</span>' \
-          '</a></div>' \
-          '<a name="More-local-heading"></a>' \
-          '<h2 >More local heading<a href="#More-local-heading" class="wiki-anchor">&para;</a></h2>'
-        ),
-        result
-      )
-
-      # The section number must match the one used when editing the page
-      section, _hash = Redmine::WikiFormatting.formatter.new(raw).get_section(3)
-      assert section.start_with?('## More local heading')
-    end
-  end
-
-  def test_section_edit_links_should_ignore_headings_from_include_macro_inside_collapse_macro
-    raw = <<~RAW
-      # Test Wiki
-
-      ## Section A
-
-      {{collapse
-      ## Section B
-
-      {{include(Included_page)}}
-      }}
-
-      ## Section C
-    RAW
-    @project = Project.find(1)
-    set_language_if_valid 'en'
-    with_settings :text_formatting => 'common_mark' do
-      page = WikiPage.new(:wiki => Wiki.find(1), :title => 'Included_page')
-      page.content = WikiContent.new(:text => "## Included Heading\n", :author => User.find(1))
-      page.save!
-
-      result =
-        textilizable(
-          raw,
-          :edit_section_links =>
-            {:controller => 'wiki', :action => 'edit',
-            :project_id => '1', :id => 'Test'}
-        ).delete("\n")
-
-      assert_include 'Included Heading', result
-      assert_equal %w(2 3 4), result.scan(/edit\?section=(\d+)/).flatten
-      assert_match(
-        /id="section-4"><a class="icon-only icon-edit" href="[^"]*section=4">.*?<\/a><\/div><a name="Section-C"><\/a>/,
-        result
-      )
-
-      section, _hash = Redmine::WikiFormatting.formatter.new(raw).get_section(4)
-      assert section.start_with?('## Section C')
-    end
-  end
-
-  def test_section_edit_links_should_not_restore_hidden_macro_output_elsewhere
-    raw = "{{include(Included_page)}}\n\n!{{hello_world(\x000\x00)}}\n"
-    @project = Project.find(1)
-    with_settings :text_formatting => 'common_mark' do
-      page = WikiPage.new(:wiki => Wiki.find(1), :title => 'Included_page')
-      page.content = WikiContent.new(:text => "Included text\n", :author => User.find(1))
-      page.save!
-
-      result =
-        textilizable(
-          raw,
-          :edit_section_links =>
-            {:controller => 'wiki', :action => 'edit',
-            :project_id => '1', :id => 'Test'}
-        )
-
-      assert_equal 1, result.scan('Included text').size
-    end
-  end
-
   def test_default_formatter
     with_settings :text_formatting => 'unknown' do
       text = 'a *link*: http://www.example.net/'
@@ -1576,50 +1080,6 @@ class ApplicationHelperTest < Redmine::HelperTest
     to_test.each do |date, expected|
       assert_equal expected, due_date_distance_in_words(date)
     end
-  end
-
-  def test_render_page_hierarchy
-    parent_page = WikiPage.find(1)
-    child_page = WikiPage.find_by(parent_id: parent_page.id)
-    pages_by_parent_id = {nil => [parent_page], parent_page.id => [child_page]}
-    result = render_page_hierarchy(pages_by_parent_id, nil)
-    assert_select_in(
-      result, 'ul.pages-hierarchy li a[href=?]',
-      project_wiki_page_path(project_id: parent_page.project,
-                             id: parent_page.title, version: nil))
-    assert_select_in(
-      result, 'ul.pages-hierarchy li ul.pages-hierarchy a[href=?]',
-      project_wiki_page_path(project_id: child_page.project,
-                             id: child_page.title, version: nil))
-  end
-
-  def test_render_page_hierarchy_with_timestamp
-    parent_page = WikiPage.find(1)
-    child_page = WikiPage.find_by(parent_id: parent_page.id)
-    pages_by_parent_id = {nil => [parent_page], parent_page.id => [child_page]}
-    result = render_page_hierarchy(pages_by_parent_id, nil, :timestamp => true)
-    assert_select_in(
-      result, 'ul.pages-hierarchy li a[title=?]',
-      l(:label_updated_time,
-        distance_of_time_in_words(Time.now, parent_page.updated_on)))
-    assert_select_in(
-      result, 'ul.pages-hierarchy li ul.pages-hierarchy a[title=?]',
-      l(:label_updated_time,
-        distance_of_time_in_words(Time.now, child_page.updated_on)))
-  end
-
-  def test_render_page_hierarchy_when_action_is_export
-    parent_page = WikiPage.find(1)
-    child_page = WikiPage.find_by(parent_id: parent_page.id)
-    pages_by_parent_id = {nil => [parent_page], parent_page.id => [child_page]}
-
-    # Change controller and action using stub
-    controller.stubs(:controller_name).returns('wiki')
-    controller.stubs(:action_name).returns("export")
-
-    result = render_page_hierarchy(pages_by_parent_id, nil)
-    assert_select_in result, 'ul.pages-hierarchy li a[href=?]', "##{parent_page.title}"
-    assert_select_in result, 'ul.pages-hierarchy li ul.pages-hierarchy a[href=?]', "##{child_page.title}"
   end
 
   def test_link_to_user
@@ -1806,9 +1266,7 @@ class ApplicationHelperTest < Redmine::HelperTest
       [news(:news_001),                   '<a href="/news/1">eCookbook first release !</a>'],
       [projects(:projects_001),           '<a href="/projects/ecookbook">eCookbook</a>'],
       [users(:users_001),                 '<a class="user active" href="/users/1">Redmine Admin</a>'],
-      [versions(:versions_001),           '<a title="07/01/2006" href="/versions/1">eCookbook - 0.1</a>'],
-      [wiki_pages(:wiki_pages_001),
-       '<a href="/projects/ecookbook/wiki/CookBook_documentation">CookBook documentation</a>']
+      [versions(:versions_001),           '<a title="07/01/2006" href="/versions/1">eCookbook - 0.1</a>']
     ].each do |record, link|
       assert_equal link, link_to_record(record)
     end
@@ -1834,8 +1292,6 @@ class ApplicationHelperTest < Redmine::HelperTest
       [news_attachment,                 '<a href="/news/1">eCookbook first release !</a>'],
       [attachments(:attachments_008),   '<a href="/projects/ecookbook/files">Files</a>'],
       [attachments(:attachments_009),   '<a href="/projects/ecookbook/files">Files</a>'],
-      [attachments(:attachments_003),
-       '<a href="/projects/ecookbook/wiki/Page_with_an_inline_image">Page with an inline image</a>'],
     ].each do |attachment, link|
       assert_equal link, link_to_attachment_container(attachment.container)
     end

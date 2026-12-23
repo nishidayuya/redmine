@@ -228,11 +228,6 @@ module ApplicationHelper
     when 'Project' then link_to_project(record)
     when 'User' then link_to_user(record)
     when 'Version' then link_to_version(record)
-    when 'WikiPage'
-      link_to(
-        record.pretty_title,
-        project_wiki_page_path(record.project, record.title)
-      )
     end
   end
 
@@ -332,11 +327,6 @@ module ApplicationHelper
     else
       html ? h(object) : object.to_s
     end
-  end
-
-  def wiki_page_path(page, options={})
-    url_for({:controller => 'wiki', :action => 'show', :project_id => page.project,
-             :id => page.title}.merge(options))
   end
 
   def thumbnail_tag(attachment)
@@ -470,36 +460,6 @@ module ApplicationHelper
       s << ("</li></ul>\n" * ancestors.size)
     end
     s.html_safe
-  end
-
-  def render_page_hierarchy(pages, node=nil, options={})
-    content = +''
-    if pages[node]
-      content << "<ul class=\"pages-hierarchy\">\n"
-      pages[node].each do |page|
-        content << "<li>"
-        if controller.controller_name == 'wiki' && controller.action_name == 'export'
-          href = "##{page.title}"
-        else
-          href = {:controller => 'wiki', :action => 'show',
-                  :project_id => page.project, :id => page.title, :version => nil}
-        end
-        content <<
-          link_to(
-            h(page.pretty_title),
-            href,
-            :title => (if options[:timestamp] && page.updated_on
-                         l(:label_updated_time, distance_of_time_in_words(Time.now, page.updated_on))
-                       else
-                         nil
-                       end)
-          )
-        content << "\n" + render_page_hierarchy(pages, page.id, options) if pages[page.id]
-        content << "</li>\n"
-      end
-      content << "</ul>\n"
-    end
-    content.html_safe
   end
 
   # Renders flash messages
@@ -968,9 +928,7 @@ module ApplicationHelper
 
     begin
       text = parse_non_pre_blocks(text, obj, macros, options) do |txt|
-        [:parse_wiki_links, :parse_redmine_links].each do |method_name|
-          send method_name, txt, project, obj, attr, only_path, options
-        end
+        parse_redmine_links(txt, project, obj, attr, only_path, options)
       end
       parse_sections(text, project, obj, attr, only_path, options)
     ensure
@@ -1016,82 +974,6 @@ module ApplicationHelper
       parsed << "</#{tag}>"
     end
     parsed
-  end
-
-  # Wiki links
-  #
-  # Examples:
-  #   [[mypage]]
-  #   [[mypage|mytext]]
-  # wiki links can refer other project wikis, using project name or identifier:
-  #   [[project:]] -> wiki starting page
-  #   [[project:|mytext]]
-  #   [[project:mypage]]
-  #   [[project:mypage|mytext]]
-  def parse_wiki_links(text, project, obj, attr, only_path, options)
-    text.gsub!(/(!)?(\[\[([^\n\|]+?)(\|([^\n\|]+?))?\]\])/) do |m|
-      link_project = project
-      esc, all, page, title = $1, $2, $3, $5
-      if esc.nil?
-        page = CGI.unescapeHTML(page)
-        if page =~ /^\#(.+)$/
-          anchor = sanitize_anchor_name($1)
-          url = "##{anchor}"
-          next link_to(title.present? ? title.html_safe : h(page), url, :class => 'wiki-page')
-        end
-
-        if page =~ /^([^\:]+)\:(.*)$/
-          identifier, page = $1, $2
-          link_project = Project.find_by_identifier(identifier) || Project.find_by_name(identifier)
-          title ||= identifier if page.blank?
-        end
-
-        if link_project && link_project.wiki && User.current.allowed_to?(:view_wiki_pages, link_project)
-          # extract anchor
-          anchor = nil
-          if page =~ /^(.+?)\#(.+)$/
-            page, anchor = $1, $2
-          end
-          anchor = sanitize_anchor_name(anchor) if anchor.present?
-          # check if page exists
-          wiki_page = link_project.wiki.find_page(page)
-          url =
-            if anchor.present? && wiki_page.present? &&
-                 (obj.is_a?(WikiContent) || obj.is_a?(WikiContentVersion)) &&
-                 obj.page == wiki_page
-              "##{anchor}"
-            else
-              case options[:wiki_links]
-              when :local
-                "#{page.present? ? Wiki.titleize(page) : ''}.html" + (anchor.present? ? "##{anchor}" : '')
-              when :anchor
-                # used for single-file wiki export
-                "##{page.present? ? Wiki.titleize(page) : title}" + (anchor.present? ? "_#{anchor}" : '')
-              else
-                wiki_page_id = page.present? ? Wiki.titleize(page) : nil
-                parent =
-                  if wiki_page.nil? && obj.is_a?(WikiContent) &&
-                       obj.page && project == link_project
-                    obj.page.title
-                  else
-                    nil
-                  end
-                url_for(:only_path => only_path, :controller => 'wiki',
-                        :action => 'show', :project_id => link_project,
-                        :id => wiki_page_id, :version => nil, :anchor => anchor,
-                        :parent => parent)
-              end
-            end
-          link_to(title.present? ? title.html_safe : h(page),
-                  url, :class => ('wiki-page' + (wiki_page ? '' : ' new')))
-        else
-          # project or wiki doesn't exist
-          all
-        end
-      else
-        all
-      end
-    end
   end
 
   # Redmine links
@@ -1342,11 +1224,6 @@ module ApplicationHelper
       # parts of HTML entities in the anchor (e.g. &#39; becoming 39).
       item = self.class.full_sanitizer.sanitize(content).strip
       anchor = sanitize_anchor_name(item)
-      # used for single-file wiki export
-      if options[:wiki_links] == :anchor && (obj.is_a?(WikiContent) ||
-           obj.is_a?(WikiContentVersion))
-        anchor = "#{obj.page.title}_#{anchor}"
-      end
       @heading_anchors[anchor] ||= 0
       idx = (@heading_anchors[anchor] += 1)
       if idx > 1
@@ -1924,7 +1801,6 @@ module ApplicationHelper
   def autocomplete_data_sources(project)
     {
       issues: auto_complete_issues_path(project_id: project, q: ''),
-      wiki_pages: auto_complete_wiki_pages_path(project_id: project, q: ''),
     }
   end
 end

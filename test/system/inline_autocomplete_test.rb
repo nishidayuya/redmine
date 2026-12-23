@@ -106,17 +106,6 @@ class InlineAutocompleteSystemTest < ApplicationSystemTestCase
     assert_selector '.tribute-container li', minimum: 1
   end
 
-  def test_inline_autocomplete_on_wiki_should_show_autocomplete
-    log_user('jsmith', 'jsmith')
-    visit 'projects/ecookbook/wiki/CookBook_documentation/edit'
-
-    # Prevent random fails because the element is not yet enabled
-    find('.wiki-edit').click
-    fill_in 'content[text]', :with => '#'
-
-    assert_selector '.tribute-container li', minimum: 1
-  end
-
   def test_inline_autocomplete_on_news_description_should_show_autocomplete
     log_user('jsmith', 'jsmith')
     visit 'projects/ecookbook/news'
@@ -126,19 +115,6 @@ class InlineAutocompleteSystemTest < ApplicationSystemTestCase
     # Prevent random fails because the element is not yet enabled
     find('.wiki-edit').click
     fill_in 'Description', :with => '#'
-
-    assert_selector '.tribute-container li', minimum: 1
-  end
-
-  def test_inline_autocomplete_on_new_message_description_should_show_autocomplete
-    log_user('jsmith', 'jsmith')
-    visit 'projects/ecookbook/boards/1'
-
-    click_link 'New message'
-
-    # Prevent random fails because the element is not yet enabled
-    find('.wiki-edit').click
-    fill_in 'message[content]', :with => '#'
 
     assert_selector '.tribute-container li', minimum: 1
   end

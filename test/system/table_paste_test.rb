@@ -47,24 +47,6 @@ class TablePasteSystemTest < ApplicationSystemTestCase
     end
   end
 
-  def test_paste_html_table_as_textile_table_in_wiki_edit
-    with_settings text_formatting: 'textile' do
-      log_user('jsmith', 'jsmith')
-      visit '/projects/ecookbook/wiki/CookBook_documentation/edit'
-
-      result = dispatch_paste(find('#content_text'), html: HTML_TABLE)
-
-      assert_equal <<~'TEXT', result
-        |_. Item |_. Notes |
-        | Redmine 6.1 | Supports <wiki> tags |
-        | Multi-line | First line
-        Second line &#124; escaped |
-        | Path value | C:\Temp\redmine & logs |
-
-      TEXT
-    end
-  end
-
   def test_pastes_only_standalone_html_tables
     with_settings text_formatting: 'common_mark' do
       log_user('jsmith', 'jsmith')

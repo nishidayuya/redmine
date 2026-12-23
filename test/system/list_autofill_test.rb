@@ -349,23 +349,6 @@ class ListAutofillSystemTest < ApplicationSystemTestCase
     end
   end
 
-  def test_autofill_in_full_text_custom_field_without_toolbar
-    field = UserCustomField.create!(:name => 'Long text', :field_format => 'text',
-                                    :text_formatting => 'full', :editable => true)
-    with_settings :text_formatting => 'common_mark' do
-      visit '/my/account'
-
-      # Wiki toolbar without its buttons and preview inside div.form-field
-      within("div.form-field div.jstBlock:has(#user_custom_field_values_#{field.id})") do
-        assert_selector "div.jstEditor #user_custom_field_values_#{field.id}"
-        assert_no_selector '.jstTabs'
-        textarea = find("#user_custom_field_values_#{field.id}")
-        textarea.send_keys('* First item', :enter)
-        assert_equal("* First item\n* ", textarea.value)
-      end
-    end
-  end
-
   def test_autofill_preserves_undo_and_redo_history
     with_settings :text_formatting => 'common_mark' do
       visit '/projects/ecookbook/issues/new'

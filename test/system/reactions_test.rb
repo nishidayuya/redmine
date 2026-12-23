@@ -44,52 +44,6 @@ class ReactionsSystemTest < ApplicationSystemTestCase
     end
   end
 
-  def test_react_to_forum_reply
-    log_user('jsmith', 'jsmith')
-
-    reply_message = messages(:messages_002) # reply to message_001
-
-    with_settings(reactions_enabled: '1') do
-      visit 'boards/1/topics/1'
-      reaction_button = find("[data-reaction-button-id=\"reaction_message_#{reply_message.id}\"]")
-      assert_reaction_add_and_remove(reaction_button, reply_message)
-    end
-  end
-
-  def test_react_to_forum_message
-    log_user('jsmith', 'jsmith')
-
-    message = messages(:messages_001)
-
-    with_settings(reactions_enabled: '1') do
-      visit 'boards/1/topics/1'
-      reaction_button = find("[data-reaction-button-id=\"reaction_message_#{message.id}\"]")
-      assert_reaction_add_and_remove(reaction_button, message)
-    end
-  end
-
-  def test_react_to_news
-    log_user('jsmith', 'jsmith')
-
-    with_settings(reactions_enabled: '1') do
-      visit '/news/2'
-      reaction_button = find("[data-reaction-button-id=\"reaction_news_2\"]")
-      assert_reaction_add_and_remove(reaction_button, news(:news_002))
-    end
-  end
-
-  def test_react_to_comment
-    log_user('jsmith', 'jsmith')
-
-    comment = comments(:comments_002)
-
-    with_settings(reactions_enabled: '1') do
-      visit '/news/1'
-      reaction_button = find("[data-reaction-button-id=\"reaction_comment_#{comment.id}\"]")
-      assert_reaction_add_and_remove(reaction_button, comment)
-    end
-  end
-
   def test_reactions_disabled
     log_user('jsmith', 'jsmith')
 

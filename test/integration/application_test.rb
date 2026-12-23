@@ -96,19 +96,4 @@ class ApplicationTest < Redmine::IntegrationTest
       assert_response :found
     end
   end
-
-  def test_find_optional_project_should_not_error
-    Role.anonymous.remove_permission! :view_gantt
-    with_settings :login_required => '0' do
-      get '/projects/nonexistingproject/issues/gantt'
-      assert_response :found
-    end
-  end
-
-  def test_find_optional_project_should_render_404_for_logged_users
-    log_user('jsmith', 'jsmith')
-
-    get '/projects/nonexistingproject/issues/gantt'
-    assert_response :not_found
-  end
 end

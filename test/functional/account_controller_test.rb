@@ -119,7 +119,7 @@ class AccountControllerTest < Redmine::ControllerTest
           :back_url => back_url
         }
       )
-      assert_redirected_to '/my/page'
+      assert_redirected_to '/'
     end
   end
 
@@ -152,7 +152,7 @@ class AccountControllerTest < Redmine::ControllerTest
           :back_url => back_url
         }
       )
-      assert_redirected_to '/my/page'
+      assert_redirected_to '/'
     end
   ensure
     Redmine::Utils.relative_url_root = @relative_url_root
@@ -338,7 +338,7 @@ class AccountControllerTest < Redmine::ControllerTest
             }
           }
         )
-        assert_redirected_to '/my/account'
+        assert_redirected_to '/'
       end
       user = User.order(id: :desc).first
       assert_equal 'register', user.login

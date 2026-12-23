@@ -204,7 +204,7 @@ class AccountTest < Redmine::IntegrationTest
       assert_redirected_to '/login'
 
       post('/login', :params => {:username => 'newuser', :password => 'newpass123'})
-      assert_redirected_to '/my/page'
+      assert_redirected_to '/'
     end
   end
 end

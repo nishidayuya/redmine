@@ -39,19 +39,16 @@ class RedmineTest < ActiveSupport::TestCase
   include RedmineMenuTestHelper
 
   def test_top_menu
-    assert_number_of_items_in_menu :top_menu, 5
+    assert_number_of_items_in_menu :top_menu, 3
     assert_menu_contains_item_named :top_menu, :home
-    assert_menu_contains_item_named :top_menu, :my_page
     assert_menu_contains_item_named :top_menu, :projects
-    assert_menu_contains_item_named :top_menu, :administration
     assert_menu_contains_item_named :top_menu, :help
   end
 
   def test_account_menu
-    assert_number_of_items_in_menu :account_menu, 4
+    assert_number_of_items_in_menu :account_menu, 3
     assert_menu_contains_item_named :account_menu, :login
     assert_menu_contains_item_named :account_menu, :register
-    assert_menu_contains_item_named :account_menu, :my_account
     assert_menu_contains_item_named :account_menu, :logout
   end
 
@@ -64,14 +61,9 @@ class RedmineTest < ActiveSupport::TestCase
   end
 
   def test_project_menu
-    assert_number_of_items_in_menu :project_menu, 8
+    assert_number_of_items_in_menu :project_menu, 3
     assert_menu_contains_item_named :project_menu, :overview
-    assert_menu_contains_item_named :project_menu, :activity
-    assert_menu_contains_item_named :project_menu, :roadmap
     assert_menu_contains_item_named :project_menu, :issues
-    assert_menu_contains_item_named :project_menu, :calendar
-    assert_menu_contains_item_named :project_menu, :gantt
-    assert_menu_contains_item_named :project_menu, :files
     assert_menu_contains_item_named :project_menu, :settings
   end
 end

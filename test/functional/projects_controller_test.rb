@@ -349,22 +349,6 @@ class ProjectsControllerTest < Redmine::ControllerTest
     assert_equal 'text/javascript', response.media_type
   end
 
-  test "#index by non-admin user with view_time_entries permission should show overall spent time link" do
-    @request.session[:user_id] = 3
-    get :index
-    assert_select 'a[href=?]', '/time_entries'
-  end
-
-  test "#index by non-admin user without view_time_entries permission should not show overall spent time link" do
-    Role.find(2).remove_permission! :view_time_entries
-    Role.non_member.remove_permission! :view_time_entries
-    Role.anonymous.remove_permission! :view_time_entries
-    @request.session[:user_id] = 3
-
-    get :index
-    assert_select 'a[href=?]', '/time_entries', 0
-  end
-
   test "#index by non-admin user with permission should show add project link" do
     Role.find(1).add_permission! :add_project
     @request.session[:user_id] = 2

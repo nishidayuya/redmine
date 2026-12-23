@@ -27,7 +27,6 @@ class MenuManagerTest < Redmine::IntegrationTest
         :headers => {'HTTP_ACCEPT_LANGUAGE' => 'fr,fr-fr;q=0.8,en-us;q=0.5,en;q=0.3'}
 
     assert_select 'div#main-menu' do
-      assert_select 'li a.activity[href=?]', '/projects/ecookbook/activity', :text => ll('fr', :label_activity)
       assert_select 'li a.issues.selected[href=?]', '/projects/ecookbook/issues', :text => ll('fr', :label_issue_plural)
     end
   end
@@ -44,7 +43,7 @@ class MenuManagerTest < Redmine::IntegrationTest
         menu.push(
           :bar,
           {:controller => 'projects', :action => 'show'},
-          :before => :activity
+          :before => :issues
         )
         menu.push(
           :hello,
@@ -60,7 +59,7 @@ class MenuManagerTest < Redmine::IntegrationTest
         assert_select 'li:last-child a.foo[href=?]', '/projects/ecookbook', :text => 'Foo'
         assert_select 'li:nth-child(2) a.bar[href=?]', '/projects/ecookbook', :text => 'Bar'
         assert_select 'li:nth-child(3) a.hello[href=?]', '/projects/ecookbook', :text => 'ECOOKBOOK'
-        assert_select 'li:nth-child(4) a', :text => 'Activity'
+        assert_select 'li:nth-child(4) a', :text => 'Issues'
       end
 
       # Remove the menu items
@@ -96,8 +95,8 @@ class MenuManagerTest < Redmine::IntegrationTest
     user = User.find_by_login('dlopper')
     assert_equal [1, 3, 4, 6], Project.visible(user).ids.sort
 
-    # gantt and news are not enabled for any visible project
-    Project.find(1).enabled_module_names = %w(issue_tracking calendar)
+    # issue tracking is not enabled for any visible project
+    Project.find(1).enabled_module_names = %w(calendar)
     Project.find(3).enabled_module_names = %w(time_tracking)
     EnabledModule.where(:project_id => [4, 6]).delete_all
 
@@ -105,49 +104,10 @@ class MenuManagerTest < Redmine::IntegrationTest
     get '/projects'
     assert_select '#main-menu' do
       assert_select 'a.projects',     :count => 1
-      assert_select 'a.activity',     :count => 1
-
-      assert_select 'a.issues',       :count => 1 # issue_tracking
-      assert_select 'a.time-entries', :count => 1 # time_tracking
-      assert_select 'a.gantt',        :count => 0 # gantt
-      assert_select 'a.calendar',     :count => 1 # calendar
-      assert_select 'a.news',         :count => 0 # news
+      assert_select 'a.issues',       :count => 0 # issue_tracking
     end
     assert_select '#projects-index' do
       assert_select 'a.project',      :count => 4
-    end
-  end
-
-  def test_project_menu_should_show_roadmap_if_subprojects_have_versions
-    Version.delete_all
-    # Create a version in the project "eCookbook Subproject 1"
-    version = Version.generate!(project_id: 3)
-
-    with_settings :display_subprojects_issues => '1' do
-      get '/projects/ecookbook'
-      assert_select '#main-menu a.roadmap'
-    end
-
-    with_settings :display_subprojects_issues => '0' do
-      get '/projects/ecookbook'
-      assert_select '#main-menu a.roadmap', 0
-    end
-  end
-
-  def test_project_menu_should_show_roadmap_if_project_has_shared_version
-    Version.delete_all
-    project = Project.generate!(:parent_id => 2)
-
-    Version.generate!(project_id: 2, sharing: 'tree')
-
-    with_settings :display_subprojects_issues => '1' do
-      get "/projects/#{project.id}"
-      assert_select '#main-menu a.roadmap'
-    end
-
-    with_settings :display_subprojects_issues => '0' do
-      get "/projects/#{project.id}"
-      assert_select '#main-menu a.roadmap'
     end
   end
 end

@@ -110,12 +110,8 @@ module Redmine
 
       MenuManager.map :top_menu do |menu|
         menu.push :home, :home_path
-        menu.push :my_page, {:controller => 'my', :action => 'page'},
-                  :if => Proc.new {User.current.logged?}
         menu.push :projects, {:controller => 'projects', :action => 'index'},
                   :caption => :label_project_plural
-        menu.push :administration, {:controller => 'admin', :action => 'index'},
-                  :if => Proc.new {User.current.admin?}, :last => true
         menu.push :help, Info.help_url, :html => {:target => '_blank', :rel => 'noopener'}, :last => true
       end
 
@@ -123,12 +119,6 @@ module Redmine
         menu.push :login, :signin_path, :if => Proc.new {!User.current.logged?}
         menu.push :register, :register_path,
                   :if => Proc.new {!User.current.logged? && Setting.self_registration?}
-        menu.push :my_profile, {:controller => 'users', :action => 'show', :id => 'current'},
-                  :if => Proc.new {User.current.logged?},
-                  :caption => :label_profile,
-                  :first => true
-        menu.push :my_account, {:controller => 'my', :action => 'account'},
-                  :if => Proc.new {User.current.logged?}
         menu.push :logout, :signout_path, :html => {:method => 'post'},
                   :if => Proc.new {User.current.logged?}
       end
@@ -137,7 +127,6 @@ module Redmine
         menu.push :projects, {:controller => 'projects', :action => 'index'},
                   :permission => nil,
                   :caption => :label_project_plural
-        menu.push :activity, {:controller => 'activities', :action => 'index', :id => nil}
         menu.push(
           :issues,
           {:controller => 'issues', :action => 'index'},
@@ -148,84 +137,6 @@ module Redmine
              end,
           :caption => :label_issue_plural
         )
-        menu.push(
-          :time_entries,
-          {:controller => 'timelog', :action => 'index'},
-          :if =>
-            Proc.new do
-              User.current.allowed_to?(:view_time_entries, nil, :global => true) &&
-                EnabledModule.exists?(:project => Project.visible, :name => :time_tracking)
-            end,
-            :caption => :label_spent_time
-        )
-        menu.push(
-          :gantt,
-          {:controller => 'gantts', :action => 'show'},
-          :caption => :label_gantt,
-          :if =>
-             Proc.new do
-               User.current.allowed_to?(:view_gantt, nil, :global => true) &&
-                 EnabledModule.exists?(:project => Project.visible, :name => :gantt)
-             end
-        )
-        menu.push(
-          :calendar,
-          {:controller => 'calendars', :action => 'show'},
-          :caption => :label_calendar,
-          :if =>
-            Proc.new do
-              User.current.allowed_to?(:view_calendar, nil, :global => true) &&
-                EnabledModule.exists?(:project => Project.visible, :name => :calendar)
-            end
-        )
-      end
-
-      MenuManager.map :admin_menu do |menu|
-        menu.push :projects, {:controller => 'admin', :action => 'projects'},
-                  :caption => :label_project_plural,
-                  :icon => 'projects',
-                  :html => {:class => 'icon icon-projects'}
-        menu.push :users, {:controller => 'users'}, :caption => :label_user_plural,
-                  :icon => 'user',
-                  :html => {:class => 'icon icon-user'}
-        menu.push :groups, {:controller => 'groups'}, :caption => :label_group_plural,
-                  :icon => 'group',
-                  :html => {:class => 'icon icon-group'}
-        menu.push :roles, {:controller => 'roles'},
-                  :caption => :label_role_and_permissions,
-                  :icon => 'roles',
-                  :html => {:class => 'icon icon-roles'}
-        menu.push :trackers, {:controller => 'trackers'},
-                  :caption => :label_tracker_plural,
-                  :icon => 'issue',
-                  :html => {:class => 'icon icon-issue'}
-        menu.push :issue_statuses, {:controller => 'issue_statuses'},
-                  :caption => :label_issue_status_plural,
-                  :icon => 'issue-edit',
-                  :html => {:class => 'icon icon-issue-edit'}
-        menu.push :workflows, {:controller => 'workflows', :action => 'edit'},
-                  :caption => :label_workflow,
-                  :icon => 'workflows',
-                  :html => {:class => 'icon icon-workflows'}
-        menu.push :custom_fields, {:controller => 'custom_fields'},
-                  :caption => :label_custom_field_plural,
-                  :icon => 'custom-fields',
-                  :html => {:class => 'icon icon-custom-fields'}
-        menu.push :enumerations, {:controller => 'enumerations'},
-                  :icon => 'list',
-                  :html => {:class => 'icon icon-list'}
-        menu.push :settings, {:controller => 'settings'},
-                  :icon => 'settings',
-                  :html => {:class => 'icon icon-settings'}
-        menu.push :plugins, {:controller => 'admin', :action => 'plugins'},
-                  :last => true,
-                  :icon => 'plugins',
-                  :html => {:class => 'icon icon-plugins'}
-        menu.push :info, {:controller => 'admin', :action => 'info'},
-                  :caption => :label_information_plural,
-                  :icon => 'help',
-                  :last => true,
-                  :html => {:class => 'icon icon-help'}
       end
 
       MenuManager.map :project_menu do |menu|
@@ -244,35 +155,8 @@ module Redmine
           :permission => :add_issues,
           :parent => :new_object
         )
-        menu.push :new_issue_category,
-                  {:controller => 'issue_categories', :action => 'new'},
-                  :param => :project_id, :caption => :label_issue_category_new,
-                  :parent => :new_object
-        menu.push :new_version, {:controller => 'versions', :action => 'new'},
-                  :param => :project_id, :caption => :label_version_new,
-                  :parent => :new_object
-        menu.push :new_timelog, {:controller => 'timelog', :action => 'new'},
-                  :param => :project_id, :caption => :button_log_time,
-                  :parent => :new_object
-        menu.push :new_file, {:controller => 'files', :action => 'new'},
-                  :param => :project_id, :caption => :label_attachment_new,
-                  :parent => :new_object
 
         menu.push :overview, {:controller => 'projects', :action => 'show'}
-        menu.push :activity, {:controller => 'activities', :action => 'index'}
-        menu.push(
-          :roadmap,
-          {:controller => 'versions', :action => 'index'},
-          :param => :project_id,
-          :if =>
-            Proc.new do |p|
-              if p.shared_versions.any?
-                true
-              else
-                Setting.display_subprojects_issues? && p.rolled_up_versions.any?
-              end
-            end
-        )
         menu.push :issues, {:controller => 'issues', :action => 'index'},
                   :param => :project_id, :caption => :label_issue_plural
         menu.push(
@@ -287,14 +171,6 @@ module Redmine
             end,
           :permission => :add_issues
         )
-        menu.push :time_entries, {:controller => 'timelog', :action => 'index'},
-                  :param => :project_id, :caption => :label_spent_time
-        menu.push :gantt, {:controller => 'gantts', :action => 'show'},
-                  :param => :project_id, :caption => :label_gantt
-        menu.push :calendar, {:controller => 'calendars', :action => 'show'},
-                  :param => :project_id, :caption => :label_calendar
-        menu.push :files, {:controller => 'files', :action => 'index'},
-                  :caption => :label_file_plural, :param => :project_id
         menu.push :settings, {:controller => 'projects', :action => 'settings'},
                   :last => true
       end

@@ -261,7 +261,7 @@ class ApplicationController < ActionController::Base
             redirect_to signin_path(:back_url => url)
           end
         end
-        format.any(:atom, :pdf, :csv) do
+        format.any(:atom, :csv) do
           redirect_to signin_path(:back_url => url)
         end
         format.api do
@@ -692,18 +692,6 @@ class ApplicationController < ActionController::Base
   # Returns a string that can be used as filename value in Content-Disposition header
   def filename_for_content_disposition(name)
     name
-  end
-
-  # Streams a ZIP file built in the given block, which receives a
-  # Redmine::Export::ZipArchive
-  def send_zip_stream(file_name)
-    user = User.current
-    # Let reverse proxies such as nginx buffer the response so that
-    # the application process is released without waiting for slow clients
-    response.headers['x-accel-buffering'] = 'yes'
-    zip_kit_stream(:filename => filename_for_content_disposition(file_name)) do |streamer|
-      yield Redmine::Export::ZipArchive.new(streamer, user)
-    end
   end
 
   def api_request?

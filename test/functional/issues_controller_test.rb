@@ -491,21 +491,6 @@ class IssuesControllerTest < Redmine::ControllerTest
     end
   end
 
-  def test_index_grouped_by_created_on_as_pdf
-    skip unless IssueQuery.new.groupable_columns.detect {|c| c.name == :created_on}
-
-    get(
-      :index,
-      :params => {
-        :set_filter => 1,
-        :group_by => 'created_on',
-        :format => 'pdf'
-      }
-    )
-    assert_response :success
-    assert_equal 'application/pdf', response.media_type
-  end
-
   def test_index_with_query_grouped_by_list_custom_field
     get(
       :index,
@@ -761,7 +746,6 @@ class IssuesControllerTest < Redmine::ControllerTest
     assert_response :success
     assert_select 'a.atom[href="/issues.atom"]'
     assert_select 'a.csv[href="/issues.csv"]'
-    assert_select 'a.pdf[href="/issues.pdf"]'
     assert_select 'form#csv-export-form[action="/issues.csv"]'
   end
 
@@ -852,14 +836,10 @@ class IssuesControllerTest < Redmine::ControllerTest
     get :index, :params => {:project_id => 1}
     assert_response :success
     assert_select 'p.other-formats a.csv', 0
-    assert_select 'p.other-formats a.pdf', 0
     assert_select 'p.other-formats a.atom'
     assert_select '#csv-export-options', 0
 
     get :index, :params => {:project_id => 1, :format => 'csv'}
-    assert_response :forbidden
-
-    get :index, :params => {:project_id => 1, :format => 'pdf'}
     assert_response :forbidden
   end
 
@@ -871,7 +851,6 @@ class IssuesControllerTest < Redmine::ControllerTest
     get :index
     assert_response :success
     assert_select 'p.other-formats a.csv', 0
-    assert_select 'p.other-formats a.pdf', 0
 
     get :index, :params => {:format => 'csv'}
     assert_response :forbidden
@@ -879,7 +858,6 @@ class IssuesControllerTest < Redmine::ControllerTest
     get :index, :params => {:project_id => 1}
     assert_response :success
     assert_select 'p.other-formats a.csv'
-    assert_select 'p.other-formats a.pdf'
 
     get :index, :params => {:project_id => 1, :format => 'csv'}
     assert_response :success
@@ -1180,90 +1158,6 @@ class IssuesControllerTest < Redmine::ControllerTest
     )
     assert_response :success
     assert_equal [:subject, :due_date], session[:issue_query][:column_names]
-  end
-
-  def test_index_pdf
-    ["en", "zh", "zh-TW", "ja", "ko", "ar"].each do |lang|
-      with_settings :default_language => lang do
-        get :index
-        assert_response :success
-
-        get(:index, :params => {:format => 'pdf'})
-        assert_response :success
-        assert_equal 'application/pdf', @response.media_type
-
-        get(
-          :index,
-          :params => {
-            :project_id => 1,
-            :format => 'pdf'
-          }
-        )
-        assert_response :success
-        assert_equal 'application/pdf', @response.media_type
-
-        get(
-          :index,
-          :params => {
-            :project_id => 1,
-            :query_id => 6,
-            :format => 'pdf'
-          }
-        )
-        assert_response :success
-        assert_equal 'application/pdf', @response.media_type
-      end
-    end
-  end
-
-  def test_index_pdf_with_query_grouped_by_list_custom_field
-    get(
-      :index,
-      :params => {
-        :project_id => 1,
-        :query_id => 9,
-        :format => 'pdf'
-      }
-    )
-    assert_response :success
-    assert_equal 'application/pdf', @response.media_type
-  end
-
-  def test_index_pdf_with_query_grouped_by_full_width_text_custom_field
-    field = IssueCustomField.
-      create!(
-        :name => 'Long text', :field_format => 'text',
-        :full_width_layout => '1',
-        :tracker_ids => [1, 3], :is_for_all => true
-      )
-    issue = Issue.find(1)
-    issue.custom_field_values = {field.id => 'This is a long text'}
-    issue.save!
-
-    get(
-      :index,
-      :params => {
-        :set_filter => 1,
-        :c => ['subject', 'description', "cf_#{field.id}"],
-        :format => 'pdf'
-      }
-    )
-    assert_response :success
-    assert_equal 'application/pdf', @response.media_type
-  end
-
-  def test_index_pdf_filename_without_query
-    get :index, :params => {:format => 'pdf'}
-    assert_response :success
-    assert_match /issues.pdf/, @response.headers['Content-Disposition']
-  end
-
-  def test_index_pdf_filename_with_query
-    query = IssueQuery.create!(:name => 'My Query Name', :visibility => IssueQuery::VISIBILITY_PUBLIC)
-    get :index, :params => {:query_id => query.id, :format => 'pdf'}
-
-    assert_response :success
-    assert_match /my_query_name\.pdf/, @response.headers['Content-Disposition']
   end
 
   def test_index_atom
@@ -1756,17 +1650,6 @@ class IssuesControllerTest < Redmine::ControllerTest
     assert_include '1,"Related to #7, Related to #8, Blocks #11"', lines
     assert_include '2,Blocked by #12', lines
     assert_include '3,""', lines
-
-    get(
-      :index,
-      :params => {
-        :set_filter => 1,
-        :c => %w(subject relations),
-        :format => 'pdf'
-      }
-    )
-    assert_response :success
-    assert_equal 'application/pdf', response.media_type
   end
 
   def test_index_with_description_column
@@ -1779,17 +1662,6 @@ class IssuesControllerTest < Redmine::ControllerTest
     )
     assert_select 'table.issues thead th', 4 # columns: chekbox + id + subject
     assert_select 'td.description[colspan="4"]', :text => 'Unable to print recipes'
-
-    get(
-      :index,
-      :params => {
-        :set_filter => 1,
-        :c => %w(subject description),
-        :format => 'pdf'
-      }
-    )
-    assert_response :success
-    assert_equal 'application/pdf', response.media_type
   end
 
   def test_index_with_last_notes_column
@@ -1809,16 +1681,6 @@ class IssuesControllerTest < Redmine::ControllerTest
         'td.last_notes[colspan="4"]',
         :text => 'A comment with inline image: and a reference to #1 and r2.'
       )
-      get(
-        :index,
-        :params => {
-          :set_filter => 1,
-          :c => %w(subject last_notes),
-          :format => 'pdf'
-        }
-      )
-      assert_response :success
-      assert_equal 'application/pdf', response.media_type
     end
   end
 
@@ -3221,120 +3083,6 @@ class IssuesControllerTest < Redmine::ControllerTest
         :text => Regexp.new(Regexp.quote('http://test.host/attachments/download/10'))
       )
     end
-  end
-
-  def test_show_export_to_pdf
-    issue = Issue.find(3)
-    assert issue.relations.any? {|r| r.other_issue(issue).visible?}
-    get(
-      :show,
-      :params => {
-        :id => 3,
-        :format => 'pdf'
-      }
-    )
-    assert_response :success
-    assert_equal 'application/pdf', @response.media_type
-    assert @response.body.starts_with?('%PDF')
-  end
-
-  def test_show_without_export_issues_permission_should_hide_pdf_link_and_deny_pdf_request
-    @request.session[:user_id] = 2
-    Role.find_by_name('Manager').remove_permission! :export_issues
-
-    get :show, :params => {:id => 1}
-    assert_response :success
-    assert_select 'p.other-formats a.pdf', 0
-    assert_select 'p.other-formats a.atom'
-
-    get :show, :params => {:id => 1, :format => 'pdf'}
-    assert_response :forbidden
-  end
-
-  def test_export_to_pdf_with_utf8_u_fffd
-    issue = Issue.generate!(:subject => "�")
-    ["en", "zh", "zh-TW", "ja", "ko", "ar"].each do |lang|
-      with_settings :default_language => lang do
-        get(
-          :show,
-          :params => {
-            :id => issue.id,
-            :format => 'pdf'
-          }
-        )
-        assert_response :success
-        assert_equal 'application/pdf', @response.media_type
-        assert @response.body.starts_with?('%PDF')
-      end
-    end
-  end
-
-  def test_show_export_to_pdf_with_ancestors
-    issue = Issue.generate!(:project_id => 1, :author_id => 2,
-                            :tracker_id => 1, :subject => 'child',
-                            :parent_issue_id => 1)
-    get(
-      :show,
-      :params => {
-        :id => issue.id,
-        :format => 'pdf'
-      }
-    )
-    assert_response :success
-    assert_equal 'application/pdf', @response.media_type
-    assert @response.body.starts_with?('%PDF')
-  end
-
-  def test_show_export_to_pdf_with_descendants
-    c1 = Issue.generate!(:project_id => 1, :author_id => 2, :tracker_id => 1,
-                         :subject => 'child', :parent_issue_id => 1)
-    c2 = Issue.generate!(:project_id => 1, :author_id => 2, :tracker_id => 1,
-                         :subject => 'child', :parent_issue_id => 1)
-    c3 = Issue.generate!(:project_id => 1, :author_id => 2, :tracker_id => 1,
-                         :subject => 'child', :parent_issue_id => c1.id)
-    get(
-      :show,
-      :params => {
-        :id => 1,
-        :format => 'pdf'
-      }
-    )
-    assert_response :success
-    assert_equal 'application/pdf', @response.media_type
-    assert @response.body.starts_with?('%PDF')
-  end
-
-  def test_show_export_to_pdf_with_journals
-    get(
-      :show,
-      :params => {
-        :id => 1,
-        :format => 'pdf'
-      }
-    )
-    assert_response :success
-    assert_equal 'application/pdf', @response.media_type
-    assert @response.body.starts_with?('%PDF')
-  end
-
-  def test_show_export_to_pdf_with_private_journal
-    Journal.create!(
-      :journalized => Issue.find(1),
-      :notes => 'Private notes',
-      :private_notes => true,
-      :user_id => 3
-    )
-    @request.session[:user_id] = 3
-    get(
-      :show,
-      :params => {
-        :id => 1,
-        :format => 'pdf'
-      }
-    )
-    assert_response :success
-    assert_equal 'application/pdf', @response.media_type
-    assert @response.body.starts_with?('%PDF')
   end
 
   def test_show_invalid_should_respond_with_404

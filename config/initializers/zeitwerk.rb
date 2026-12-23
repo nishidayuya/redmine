@@ -18,16 +18,9 @@ Rails.autoloaders.each do |loader|
   loader.inflector.inflect(
     'html' => 'HTML',
     'csv' => 'CSV',
-    'pdf' => 'PDF',
-    'url' => 'URL',
-    'pop3' => 'POP3',
-    'imap' => 'IMAP',
-    'itcpdf' => 'ITCPDF'
+    'url' => 'URL'
   )
   IGNORE_LIST.each do |mod|
     loader.ignore lib.join(mod)
   end
-  # Keep ITCPDF out of eager loading so that rbpdf is only loaded when a PDF
-  # is generated.
-  loader.do_not_eager_load lib.join('export/pdf/itcpdf.rb')
 end

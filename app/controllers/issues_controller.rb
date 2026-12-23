@@ -47,7 +47,7 @@ class IssuesController < ApplicationController
     retrieve_query(IssueQuery, use_session)
 
     if @query.valid?
-      if (request.format.csv? || request.format.pdf?) && !export_allowed?(:export_issues, @query.base_scope)
+      if request.format.csv? && !export_allowed?(:export_issues, @query.base_scope)
         deny_access
         return
       end
@@ -82,15 +82,11 @@ class IssuesController < ApplicationController
           send_data(query_to_csv(issues, @query, params[:csv]),
                     :type => 'text/csv; header=present', :filename => "#{filename_for_export(@query, 'issues')}.csv")
         end
-        format.pdf do
-          @issues = @query.issues(:limit => Setting.issues_export_limit.to_i)
-          send_file_headers! :type => 'application/pdf', :filename => "#{filename_for_export(@query, 'issues')}.pdf"
-        end
       end
     else
       respond_to do |format|
         format.html {render :layout => !request.xhr?}
-        format.any(:atom, :csv, :pdf) {head :unprocessable_content}
+        format.any(:atom, :csv) {head :unprocessable_content}
         format.api {render_validation_errors(@query)}
       end
     end
@@ -99,11 +95,6 @@ class IssuesController < ApplicationController
   end
 
   def show
-    if request.format.pdf? && !User.current.allowed_to?(:export_issues, @project)
-      deny_access
-      return
-    end
-
     if !api_request? || include_in_api_response?('journals')
       @journals = @issue.visible_journals_with_index
       @journals.reverse! if User.current.wants_comments_in_reverse_order?
@@ -138,10 +129,6 @@ class IssuesController < ApplicationController
       format.atom do
         render :template => 'journals/index', :layout => false,
         :content_type => 'application/atom+xml'
-      end
-      format.pdf do
-        send_file_headers!(:type => 'application/pdf',
-                           :filename => "#{@project.identifier}-#{@issue.id}.pdf")
       end
     end
   end

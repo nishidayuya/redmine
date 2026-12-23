@@ -243,14 +243,14 @@ class IssuesTest < Redmine::IntegrationTest
   def test_other_formats_links_on_index
     get '/projects/ecookbook/issues'
 
-    %w(Atom PDF CSV).each do |format|
+    %w(Atom CSV).each do |format|
       assert_select 'a[rel=nofollow][href=?]', "/projects/ecookbook/issues.#{format.downcase}", :text => format
     end
   end
 
   def test_other_formats_links_on_index_without_project_id_in_url
     get('/issues', :params => {:project_id => 'ecookbook'})
-    %w(Atom PDF CSV).each do |format|
+    %w(Atom CSV).each do |format|
       assert_select 'a[rel=nofollow][href=?]', "/issues.#{format.downcase}?project_id=ecookbook", :text => format
     end
   end

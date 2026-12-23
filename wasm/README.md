@@ -6,15 +6,23 @@ This directory builds Redmine to run entirely in a web browser: Ruby runs on
 server-side process; any static file server can serve it.
 
 Open `public/wasm/redmine.html` through a web server after building, for
-example with `python3 -m http.server --directory public 8000`, at
-http://localhost:8000/wasm/redmine.html. Service workers do not work on
-`file://` URLs. Only `public/wasm` needs to be served, from any path.
+example with WEBrick, run in the root directory of Redmine:
+
+```sh
+gem install webrick
+ruby -run -e httpd public -b 127.0.0.1 -p 8000
+```
+
+and open http://localhost:8000/wasm/redmine.html. Service workers do not work
+on `file://` URLs, nor over plain HTTP on hosts other than `localhost`. Only
+`public/wasm` needs to be served, from any path.
 
 Sign in as `admin` with the password `admin`; Redmine then asks to change it.
 
 The first start downloads about 80 MB (`redmine.wasm.gz`, PGlite and the initial
-database), and every start, reloading `redmine.html`, takes about 20 seconds
-on a desktop computer.
+database), and every start, reloading `redmine.html`, takes about 10 seconds
+on a desktop computer with the server above (about 25 seconds with Python's
+`http.server`, in the same environment).
 
 ## How it works
 

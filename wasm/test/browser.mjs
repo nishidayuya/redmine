@@ -12,7 +12,7 @@ import { chromium, firefox, webkit } from "playwright";
 
 const browserTypes = { chromium, firefox, webkit };
 const browserName = process.argv[2] ?? "chromium";
-const url = process.argv[3] ?? "http://127.0.0.1:8765/wasm/redmine.html";
+const url = process.argv[3] ?? "http://127.0.0.1:8000/wasm/redmine.html";
 const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==";
 
 const step = async (label, f) => {

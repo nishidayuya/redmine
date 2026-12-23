@@ -161,16 +161,6 @@ module ObjectHelpers
     entry
   end
 
-  def AuthSource.generate!(attributes={})
-    @generated_auth_source_name ||= +'Auth 0'
-    @generated_auth_source_name.succ!
-    source = AuthSource.new(attributes)
-    source.name = @generated_auth_source_name.dup if source.name.blank?
-    yield source if block_given?
-    source.save!
-    source
-  end
-
   def Attachment.generate!(attributes={})
     @generated_filename ||= +'testfile0'
     @generated_filename.succ!

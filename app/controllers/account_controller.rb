@@ -39,9 +39,6 @@ class AccountController < ApplicationController
       end
     end
     no_store
-  rescue AuthSourceException => e
-    logger.error "An error occurred when authenticating #{params[:username]}: #{e.message}"
-    render_error :message => e.message
   end
 
   # Log out current user and redirect to welcome page
@@ -130,9 +127,8 @@ class AccountController < ApplicationController
 
   # User self-registration
   def register
-    (redirect_to(home_url); return) unless Setting.self_registration? || session[:auth_source_registration]
+    (redirect_to(home_url); return) unless Setting.self_registration?
     if !request.post?
-      session[:auth_source_registration] = nil
       @user = User.new(:language => current_language.to_s)
     else
       user_params = params[:user] || {}
@@ -141,29 +137,17 @@ class AccountController < ApplicationController
       @user.pref.safe_attributes = params[:pref]
       @user.admin = false
       @user.register
-      if session[:auth_source_registration]
-        @user.activate
-        @user.login = session[:auth_source_registration][:login]
-        @user.auth_source_id = session[:auth_source_registration][:auth_source_id]
-        if @user.save
-          session[:auth_source_registration] = nil
-          self.logged_user = @user
-          flash[:notice] = l(:notice_account_activated)
-          redirect_to my_account_path
-        end
-      else
-        unless user_params[:password].blank? && user_params[:password_confirmation].blank?
-          @user.password, @user.password_confirmation = user_params[:password], user_params[:password_confirmation]
-        end
+      unless user_params[:password].blank? && user_params[:password_confirmation].blank?
+        @user.password, @user.password_confirmation = user_params[:password], user_params[:password_confirmation]
+      end
 
-        case Setting.self_registration
-        when '1'
-          register_by_email_activation(@user)
-        when '3'
-          register_automatically(@user)
-        else
-          register_manually_by_administrator(@user)
-        end
+      case Setting.self_registration
+      when '1'
+        register_by_email_activation(@user)
+      when '3'
+        register_automatically(@user)
+      else
+        register_manually_by_administrator(@user)
       end
     end
 
@@ -303,8 +287,6 @@ class AccountController < ApplicationController
 
     if user.nil?
       invalid_credentials
-    elsif user.new_record?
-      onthefly_creation_failed(user, {:login => user.login, :auth_source_id => user.auth_source_id})
     else
       # Valid user
       if user.active?
@@ -356,13 +338,6 @@ class AccountController < ApplicationController
       :httponly => true
     }
     cookies[autologin_cookie_name] = cookie_options
-  end
-
-  # Onthefly creation failed, display the registration form to fill/fix attributes
-  def onthefly_creation_failed(user, auth_source_options = {})
-    @user = user
-    session[:auth_source_registration] = auth_source_options unless auth_source_options.empty?
-    render :action => 'register'
   end
 
   def invalid_credentials

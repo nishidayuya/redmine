@@ -825,12 +825,6 @@ class QueryTest < ActiveSupport::TestCase
       }
     )
     assert_equal [], query.filter_warnings
-
-    user_query = UserQuery.new(
-      :name => '_',
-      :filters => {'login' => {:operator => '=', :values => ['one two three four five six']}}
-    )
-    assert_equal [], user_query.filter_warnings
   end
 
   def test_operator_contains_any_of_with_any_searchable_text

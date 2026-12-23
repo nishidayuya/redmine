@@ -221,10 +221,6 @@ module Redmine
         menu.push :settings, {:controller => 'settings'},
                   :icon => 'settings',
                   :html => {:class => 'icon icon-settings'}
-        menu.push :ldap_authentication,
-                  {:controller => 'auth_sources', :action => 'index'},
-                  :icon => 'server-authentication',
-                  :html => {:class => 'icon icon-server-authentication'}
         menu.push :webhooks, {:controller => 'admin', :action => 'webhooks'},
                   :caption => :label_webhook_plural,
                   :icon => 'webhook',

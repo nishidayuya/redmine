@@ -25,8 +25,6 @@ if ENV["COVERAGE"]
   end
 end
 
-$redmine_test_ldap_server = ENV['REDMINE_TEST_LDAP_SERVER'] || '127.0.0.1'
-
 ENV["RAILS_ENV"] = "test"
 require_relative '../config/environment'
 require 'rails/test_help'
@@ -34,7 +32,6 @@ require 'rails/test_help'
 require_relative 'object_helpers'
 include ObjectHelpers
 
-require 'net/ldap'
 require 'mocha/minitest'
 require 'fileutils'
 
@@ -154,14 +151,6 @@ class ActiveSupport::TestCase
     yield
   ensure
     ::I18n.locale = saved_localed
-  end
-
-  def self.ldap_configured?
-    @test_ldap = Net::LDAP.new(:host => $redmine_test_ldap_server, :port => 389)
-    return @test_ldap.bind
-  rescue => e
-    # LDAP is not listening
-    return false
   end
 
   def self.convert_installed?

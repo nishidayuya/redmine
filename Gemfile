@@ -41,11 +41,6 @@ gem 'rqrcode'
 # HTML sanitization
 gem "sanitize", "~> 7.0"
 
-# Optional gem for LDAP authentication
-group :ldap do
-  gem 'net-ldap', '~> 0.21.0'
-end
-
 # Optional gem for exporting the gantt to a PNG file
 group :minimagick do
   gem 'mini_magick', '~> 5.4.0'

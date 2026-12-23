@@ -181,16 +181,11 @@ class User < Principal
   end
 
   # Returns the user that matches provided login and password, or nil
-  # AuthSource errors are caught, logged and nil is returned.
   def self.try_to_login(login, password, active_only=true)
     try_to_login!(login, password, active_only)
-  rescue AuthSourceException => e
-    logger.error "An error occurred when authenticating #{login}: #{e.message}"
-    nil
   end
 
   # Returns the user that matches provided login and password, or nil
-  # AuthSource errors are passed through.
   def self.try_to_login!(login, password, active_only=true)
     login = login.to_s.strip
     password = password.to_s
@@ -199,24 +194,11 @@ class User < Principal
     return nil if login.empty? || password.empty?
 
     user = find_by_login(login)
-    if user
-      # user is already in local database
-      return nil unless user.check_password?(password)
-      return nil if !user.active? && active_only
-    else
-      # user is not yet registered, try to authenticate with available sources
-      attrs = AuthSource.authenticate(login, password)
-      if attrs
-        user = new(attrs)
-        user.login = login
-        user.language = Setting.default_language
-        if user.save
-          user.reload
-          logger.info("User '#{user.login}' created from external auth source: #{user.auth_source.type} - #{user.auth_source.name}") if logger && user.auth_source
-        end
-      end
-    end
-    user.update_last_login_on! if user && !user.new_record? && user.active?
+    return nil unless user
+    return nil unless user.check_password?(password)
+    return nil if !user.active? && active_only
+
+    user.update_last_login_on! if user.active?
     user
   end
 
@@ -310,11 +292,9 @@ class User < Principal
 
   # Returns true if +clear_password+ is the correct user's password, otherwise false
   def check_password?(clear_password)
-    if auth_source_id.present?
-      auth_source.authenticate(self.login, clear_password)
-    else
-      User.hash_password("#{salt}#{User.hash_password clear_password}") == hashed_password
-    end
+    return false if auth_source_id.present?
+
+    User.hash_password("#{salt}#{User.hash_password clear_password}") == hashed_password
   end
 
   # Generates a random salt and computes hashed_password for +clear_password+
@@ -327,7 +307,7 @@ class User < Principal
 
   # Does the backend storage allow this user to change their password?
   def change_password_allowed?
-    auth_source.nil? ? true : auth_source.allow_password_changes?
+    auth_source_id.blank?
   end
 
   # Returns true if the user password has expired
@@ -881,7 +861,6 @@ class User < Principal
     :if => lambda {|user, current_user| user.new_record?})
   safe_attributes(
     'status',
-    'auth_source_id',
     'generate_password',
     'must_change_passwd',
     'login',
@@ -1053,7 +1032,7 @@ class User < Principal
   end
 
   def generate_password_if_needed
-    if generate_password? && auth_source.nil?
+    if generate_password? && auth_source_id.blank?
       length = [Setting.password_min_length.to_i + 2, 10].max
       random_password(length)
     end

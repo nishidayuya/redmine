@@ -17,18 +17,16 @@
 
 
 namespace :db do
-  desc 'Encrypts LDAP passwords and two-factor keys in the database.'
+  desc 'Encrypts two-factor keys in the database.'
   task :encrypt => :environment do
-    unless (AuthSource.encrypt_all(:account_password) &&
-      User.encrypt_all(:twofa_totp_key))
+    unless User.encrypt_all(:twofa_totp_key)
       raise "Some objects could not be saved after encryption, update was rolled back."
     end
   end
 
-  desc 'Decrypts LDAP passwords and two-factor keys in the database.'
+  desc 'Decrypts two-factor keys in the database.'
   task :decrypt => :environment do
-    unless (AuthSource.decrypt_all(:account_password) &&
-      User.decrypt_all(:twofa_totp_key))
+    unless User.decrypt_all(:twofa_totp_key)
       raise "Some objects could not be saved after decryption, update was rolled back."
     end
   end

@@ -57,7 +57,6 @@ class Principal < ApplicationRecord
   has_many :email_addresses, :foreign_key => 'user_id', :dependent => :delete_all
   has_many :reactions, foreign_key: 'user_id', dependent: :delete_all
   has_many :webhooks, foreign_key: 'user_id', dependent: :destroy
-  belongs_to :auth_source
   belongs_to :avatar, :class_name => 'Attachment', :dependent => :destroy
 
   # Of groups

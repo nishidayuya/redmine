@@ -218,21 +218,6 @@ class AccountControllerTest < Redmine::ControllerTest
     end
   end
 
-  def test_login_should_rescue_auth_source_exception
-    source = AuthSource.create!(:name => 'Test')
-    User.find(2).update_attribute :auth_source_id, source.id
-    AuthSource.any_instance.stubs(:authenticate).raises(AuthSourceException.new("Something wrong"))
-    post(
-      :login,
-      :params => {
-        :username => 'jsmith',
-        :password => 'jsmith'
-      }
-    )
-    assert_response :internal_server_error
-    assert_select_error /Something wrong/
-  end
-
   def test_login_should_reset_session
     @controller.expects(:reset_session).once
     post(

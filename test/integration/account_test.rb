@@ -162,51 +162,6 @@ class AccountTest < Redmine::IntegrationTest
     log_user('newuser', 'newpass123')
   end
 
-  def test_onthefly_registration
-    # disable registration
-    Setting.self_registration = '0'
-    AuthSource.expects(:authenticate).returns(
-      {:login => 'foo', :firstname => 'Foo', :lastname => 'Smith',
-       :mail => 'foo@bar.com', :auth_source_id => 66}
-    )
-    post('/login', :params => {:username => 'foo', :password => 'bar'})
-    assert_redirected_to '/my/page'
-
-    user = User.find_by_login('foo')
-    assert user.is_a?(User)
-    assert_equal 66, user.auth_source_id
-    assert user.hashed_password.blank?
-  end
-
-  def test_onthefly_registration_with_invalid_attributes
-    # disable registration
-    Setting.self_registration = '0'
-    AuthSource.expects(:authenticate).returns(
-      {:login => 'foo', :lastname => 'Smith', :auth_source_id => 66}
-    )
-    post('/login', :params => {:username => 'foo', :password => 'bar'})
-    assert_response :success
-    assert_select 'input[name=?][value=""]', 'user[firstname]'
-    assert_select 'input[name=?][value=Smith]', 'user[lastname]'
-    assert_select 'input[name=?]', 'user[login]', 0
-    assert_select 'input[name=?]', 'user[password]', 0
-
-    post(
-      '/account/register',
-      :params => {
-        :user => {
-          :firstname => 'Foo', :lastname => 'Smith', :mail => 'foo@bar.com'
-        }
-      }
-    )
-    assert_redirected_to '/my/account'
-
-    user = User.find_by_login('foo')
-    assert user.is_a?(User)
-    assert_equal 66, user.auth_source_id
-    assert user.hashed_password.blank?
-  end
-
   def test_registered_user_should_be_able_to_get_a_new_activation_email
     Token.delete_all
 

@@ -723,87 +723,6 @@ class UserTest < ActiveSupport::TestCase
     assert_equal "ADMIN", user.login
   end
 
-  test "#try_to_login! using LDAP with existing user and failed connection to the LDAP server" do
-    auth_source = AuthSourceLdap.find(1)
-    user = users(:users_001)
-    user.update_column :auth_source_id, auth_source.id
-    AuthSourceLdap.any_instance.stubs(:initialize_ldap_con).raises(Net::LDAP::Error, 'Cannot connect')
-    assert_raise(AuthSourceException){User.try_to_login!('admin', 'admin')}
-  end
-
-  test "#try_to_login using LDAP with existing user and failed connection to the LDAP server" do
-    auth_source = AuthSourceLdap.find(1)
-    user = users(:users_001)
-    user.update_column :auth_source_id, auth_source.id
-    AuthSourceLdap.any_instance.stubs(:initialize_ldap_con).raises(Net::LDAP::Error, 'Cannot connect')
-    assert_nil User.try_to_login('admin', 'admin')
-  end
-
-  test "#try_to_login using LDAP with new user and failed connection to the LDAP server" do
-    auth_source = AuthSourceLdap.find(1)
-    auth_source.update onthefly_register: true
-    AuthSourceLdap.any_instance.stubs(:initialize_ldap_con).raises(Net::LDAP::Error, 'Cannot connect')
-
-    assert_nil User.try_to_login('edavis', 'wrong')
-  end
-
-  if ldap_configured?
-
-    test "#try_to_login using LDAP" do
-      assert_nil User.try_to_login('edavis', 'wrong')
-    end
-
-    test "#try_to_login using LDAP binding with user's account" do
-      auth_source = AuthSourceLdap.find(1)
-      auth_source.account = "uid=$login,ou=Person,dc=redmine,dc=org"
-      auth_source.account_password = ''
-      auth_source.save!
-
-      ldap_user = User.new(:mail => 'example1@redmine.org', :firstname => 'LDAP', :lastname => 'user', :auth_source_id => 1)
-      ldap_user.login = 'example1'
-      ldap_user.save!
-
-      assert_equal ldap_user, User.try_to_login('example1', '123456')
-      assert_nil User.try_to_login('example1', '11111')
-    end
-
-    test "#try_to_login using LDAP on the fly registration" do
-      AuthSourceLdap.find(1).update_attribute :onthefly_register, true
-
-      assert_difference('User.count') do
-        assert User.try_to_login('edavis', '123456')
-      end
-
-      assert_no_difference('User.count') do
-        assert User.try_to_login('edavis', '123456')
-      end
-
-      assert_nil User.try_to_login('example1', '11111')
-    end
-
-    test "#try_to_login using LDAP on the fly registration and binding with user's account" do
-      auth_source = AuthSourceLdap.find(1)
-      auth_source.update_attribute :onthefly_register, true
-      auth_source = AuthSourceLdap.find(1)
-      auth_source.account = "uid=$login,ou=Person,dc=redmine,dc=org"
-      auth_source.account_password = ''
-      auth_source.save!
-
-      assert_difference('User.count') do
-        assert User.try_to_login('example1', '123456')
-      end
-
-      assert_no_difference('User.count') do
-        assert User.try_to_login('example1', '123456')
-      end
-
-      assert_nil User.try_to_login('example1', '11111')
-    end
-
-  else
-    puts "Skipping LDAP tests."
-  end
-
   def test_create_anonymous
     AnonymousUser.delete_all
     anon = User.anonymous
@@ -1136,24 +1055,6 @@ class UserTest < ActiveSupport::TestCase
   test "#change_password_allowed? should be allowed if no auth source is set" do
     user = User.generate!
     assert user.change_password_allowed?
-  end
-
-  test "#change_password_allowed? should delegate to the auth source" do
-    user = User.generate!
-
-    allowed_auth_source = AuthSource.generate!
-    def allowed_auth_source.allow_password_changes?; true; end
-
-    denied_auth_source = AuthSource.generate!
-    def denied_auth_source.allow_password_changes?; false; end
-
-    assert user.change_password_allowed?
-
-    user.auth_source = allowed_auth_source
-    assert user.change_password_allowed?, "User not allowed to change password, though auth source does"
-
-    user.auth_source = denied_auth_source
-    assert !user.change_password_allowed?, "User allowed to change password, though auth source does not"
   end
 
   def test_own_account_deletable_should_be_true_with_unsubscrive_enabled

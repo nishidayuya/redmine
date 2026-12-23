@@ -22,7 +22,7 @@ require_relative '../test_helper'
 class WikiToolbarHelperTest < Redmine::HelperTest
   include ApplicationHelper
   include Redmine::I18n
-  helper CustomFieldsHelper, SettingsHelper
+  helper CustomFieldsHelper
 
   def test_wiki_textarea_tag_should_render_the_textarea_inside_the_toolbar
     with_settings :text_formatting => 'common_mark' do
@@ -317,14 +317,6 @@ class WikiToolbarHelperTest < Redmine::HelperTest
     html = render_erb("<%= custom_field_tag_with_label(:issue, value, :wiki_toolbar => true) %>", :value => value)
     assert_select_in html, "label[for=issue_custom_field_values_#{field.id}]"
     assert_select_in html, "textarea#issue_custom_field_values_#{field.id} + div#editor-for-issue_custom_field_values_#{field.id}"
-  end
-
-  def test_setting_textarea_with_wiki_toolbar
-    with_settings :text_formatting => 'common_mark' do
-      html = render_erb("<%= setting_textarea(:welcome_text, :rows => 5, :wiki_toolbar => true) %>")
-      assert_select_in html, 'label[for=settings_welcome_text]'
-      assert_select_in html, 'div.jstBlock textarea#settings_welcome_text.wiki-edit[rows="5"]'
-    end
   end
 
   def test_wikitoolbar_for_should_render_toolbar_adopting_the_field

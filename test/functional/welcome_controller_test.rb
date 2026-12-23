@@ -28,7 +28,7 @@ class WelcomeControllerTest < Redmine::ControllerTest
   def test_index
     get :index
     assert_response :success
-    assert_select 'h3', :text => 'Latest news'
+    assert_select 'h2', :text => 'Home'
   end
 
   def test_browser_language

@@ -21,7 +21,7 @@ require_relative '../test_helper'
 
 class ReactionTest < ActiveSupport::TestCase
   test 'validates :inclusion of reactable_type' do
-    %w(Issue Journal News Comment Message).each do |type|
+    %w(Issue Journal).each do |type|
       reaction = Reaction.new(reactable_type: type, user: User.new)
       assert reaction.valid?
     end

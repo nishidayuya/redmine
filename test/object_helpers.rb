@@ -171,17 +171,6 @@ module ObjectHelpers
     source
   end
 
-  def Board.generate!(attributes={})
-    @generated_board_name ||= +'Forum 0'
-    @generated_board_name.succ!
-    board = Board.new(attributes)
-    board.name = @generated_board_name.dup if board.name.blank?
-    board.description = @generated_board_name.dup if board.description.blank?
-    yield board if block_given?
-    board.save!
-    board
-  end
-
   def Attachment.generate!(attributes={})
     @generated_filename ||= +'testfile0'
     @generated_filename.succ!
@@ -219,14 +208,6 @@ module ObjectHelpers
     query.user ||= User.find(1)
     query.save!
     query
-  end
-
-  def Document.generate!(attributes={})
-    document = new(attributes)
-    document.title = "Generated document" if document.title.blank?
-    document.category ||= DocumentCategory.find(1)
-    document.save!
-    document
   end
 end
 

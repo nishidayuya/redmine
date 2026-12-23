@@ -35,8 +35,6 @@ module ProjectsHelper
         {:name => 'categories', :action => :manage_categories,
          :partial => 'projects/settings/issue_categories',
          :label => :label_issue_category_plural},
-        {:name => 'boards', :action => :manage_boards,
-         :partial => 'projects/settings/boards', :label => :label_board_plural},
         {:name => 'activities', :action => :manage_project_activities,
          :partial => 'projects/settings/activities', :label => :label_time_tracking}
       ]
@@ -128,19 +126,6 @@ module ProjectsHelper
   def format_version_sharing(sharing)
     sharing = 'none' unless Version::VERSION_SHARINGS.include?(sharing)
     l("label_version_sharing_#{sharing}")
-  end
-
-  def render_boards_tree(boards, parent=nil, level=0, &block)
-    selection = boards.select {|b| b.parent == parent}
-    return '' if selection.empty?
-
-    s = ''.html_safe
-    selection.each do |board|
-      node = capture(board, level, &block)
-      node << render_boards_tree(boards, board, level+1, &block)
-      s << content_tag('div', node)
-    end
-    content_tag('div', s, :class => 'sort-level')
   end
 
   def render_api_includes(project, api)

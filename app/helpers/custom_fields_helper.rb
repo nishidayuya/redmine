@@ -27,8 +27,6 @@ module CustomFieldsHelper
      :label => :label_project_plural},
     {:name => 'VersionCustomField', :partial => 'custom_fields/index',
      :label => :label_version_plural},
-    {:name => 'DocumentCustomField', :partial => 'custom_fields/index',
-     :label => :label_document_plural},
     {:name => 'UserCustomField', :partial => 'custom_fields/index',
      :label => :label_user_plural},
     {:name => 'GroupCustomField', :partial => 'custom_fields/index',
@@ -36,9 +34,7 @@ module CustomFieldsHelper
     {:name => 'TimeEntryActivityCustomField', :partial => 'custom_fields/index',
      :label => TimeEntryActivity::OptionName},
     {:name => 'IssuePriorityCustomField', :partial => 'custom_fields/index',
-     :label => IssuePriority::OptionName},
-    {:name => 'DocumentCategoryCustomField', :partial => 'custom_fields/index',
-     :label => DocumentCategory::OptionName}
+     :label => IssuePriority::OptionName}
   ]
 
   def render_custom_fields_tabs(types)

@@ -262,19 +262,6 @@ class UserTest < ActiveSupport::TestCase
     assert_equal User.anonymous, attachment.reload.author
   end
 
-  def test_destroy_should_update_comments
-    comment = Comment.create!(
-      :commented => News.create!(:project_id => 1,
-                                 :author_id => 1, :title => 'foo', :description => 'foo'),
-      :author => User.find(2),
-      :comments => 'foo'
-    )
-
-    User.find(2).destroy
-    assert_nil User.find_by_id(2)
-    assert_equal User.anonymous, comment.reload.author
-  end
-
   def test_destroy_should_update_issues
     issue = Issue.create!(:project_id => 1, :author_id => 2,
                           :tracker_id => 1, :subject => 'foo')
@@ -339,23 +326,6 @@ class UserTest < ActiveSupport::TestCase
     User.find(2).destroy
     assert_nil User.find_by_id(2)
     assert_equal User.anonymous.id.to_s, journal_detail.reload.value
-  end
-
-  def test_destroy_should_update_messages
-    board = Board.create!(:project_id => 1, :name => 'Board', :description => 'Board')
-    message = Message.create!(:board_id => board.id, :author_id => 2,
-                              :subject => 'foo', :content => 'foo')
-    User.find(2).destroy
-    assert_nil User.find_by_id(2)
-    assert_equal User.anonymous, message.reload.author
-  end
-
-  def test_destroy_should_update_news
-    news = News.create!(:project_id => 1, :author_id => 2,
-                        :title => 'foo', :description => 'foo')
-    User.find(2).destroy
-    assert_nil User.find_by_id(2)
-    assert_equal User.anonymous, news.reload.author
   end
 
   def test_destroy_should_delete_private_queries
@@ -1241,7 +1211,7 @@ class UserTest < ActiveSupport::TestCase
   test "#allowed_to? for admin users should return true" do
     project = Project.find(1)
     assert ! @admin.member_of?(project)
-    %w(edit_issues delete_issues manage_news add_documents).each do |p|
+    %w(edit_issues delete_issues manage_versions).each do |p|
       assert_equal true, @admin.allowed_to?(p.to_sym, project)
     end
   end
@@ -1249,9 +1219,9 @@ class UserTest < ActiveSupport::TestCase
   test "#allowed_to? for normal users" do
     project = Project.find(1)
     # Manager
-    assert_equal true, @jsmith.allowed_to?(:delete_messages, project)
+    assert_equal true, @jsmith.allowed_to?(:set_issues_private, project)
     # Developer
-    assert_equal false, @dlopper.allowed_to?(:delete_messages, project)
+    assert_equal false, @dlopper.allowed_to?(:set_issues_private, project)
   end
 
   test "#allowed_to? with empty array should return false" do
@@ -1335,16 +1305,6 @@ class UserTest < ActiveSupport::TestCase
     issue.save!
     assert !assignee.notify_about?(issue)
     assert new_assignee.notify_about?(issue)
-  end
-
-  def test_notify_about_news
-    user = User.generate!
-    news = News.new
-
-    User::MAIL_NOTIFICATION_OPTIONS.map(&:first).each do |option|
-      user.mail_notification = option
-      assert_equal (option != 'none'), user.notify_about?(news)
-    end
   end
 
   def test_salt_unsalted_passwords

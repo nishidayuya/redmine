@@ -46,10 +46,7 @@ class Project < ApplicationRecord
   # Specific overridden Activities
   has_many :time_entry_activities, :dependent => :destroy
   has_many :queries, :dependent => :destroy
-  has_many :documents, :dependent => :destroy
-  has_many :news, lambda {includes(:author)}, :dependent => :destroy
   has_many :issue_categories, lambda {order(:name)}, :dependent => :delete_all
-  has_many :boards, lambda {order(:position)}, :inverse_of => :project, :dependent => :destroy
   # Custom field for the project issues
   has_and_belongs_to_many :issue_custom_fields,
                           lambda {order(:position)},
@@ -965,7 +962,7 @@ class Project < ApplicationRecord
   def copy(project, options={})
     project = Project.find(project) unless project.is_a?(Project)
 
-    to_be_copied = %w(members versions issue_categories issues queries boards documents)
+    to_be_copied = %w(members versions issue_categories issues queries)
     to_be_copied = to_be_copied & Array.wrap(options[:only]) unless options[:only].nil?
 
     Project.transaction do
@@ -1274,33 +1271,6 @@ class Project < ApplicationRecord
       if query == project.default_issue_query
         self.default_issue_query = new_query
       end
-    end
-  end
-
-  # Copies boards from +project+
-  def copy_boards(project)
-    project.boards.each do |board|
-      new_board = Board.new
-      new_board.attributes =
-        board.attributes.dup.except("id", "project_id", "topics_count",
-                                    "messages_count", "last_message_id")
-      new_board.project = self
-      self.boards << new_board
-    end
-  end
-
-  # Copies documents from +project+
-  def copy_documents(project)
-    project.documents.each do |document|
-      new_document = Document.new
-      new_document.attributes = document.attributes.dup.except("id", "project_id")
-      new_document.project = self
-
-      new_document.attachments = document.attachments.map do |attachement|
-        attachement.copy(:container => new_document)
-      end
-
-      self.documents << new_document
     end
   end
 

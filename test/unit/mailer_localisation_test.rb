@@ -44,39 +44,10 @@ class MailerLocalisationTest < ActiveSupport::TestCase
     end
   end
 
-  def test_document_added
-    document = Document.find(1)
-    author = User.find(2)
-    with_each_user_language do |user|
-      assert Mailer.document_added(user, document, author).deliver_now
-    end
-  end
-
   def test_attachments_added
-    attachements = [ Attachment.find_by_container_type('Document') ]
+    attachements = [ Attachment.find_by_container_type('Version') ]
     with_each_user_language do |user|
       assert Mailer.attachments_added(user, attachements).deliver_now
-    end
-  end
-
-  def test_news_added
-    news = News.first
-    with_each_user_language do |user|
-      assert Mailer.news_added(user, news).deliver_now
-    end
-  end
-
-  def test_news_comment_added
-    comment = Comment.find(2)
-    with_each_user_language do |user|
-      assert Mailer.news_comment_added(user, comment).deliver_now
-    end
-  end
-
-  def test_message_posted
-    message = Message.first
-    with_each_user_language do |user|
-      assert Mailer.message_posted(user, message).deliver_now
     end
   end
 

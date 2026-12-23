@@ -914,9 +914,6 @@ class User < Principal
         when 'only_my_watches'
           object.watched_by?(self)
         end
-      when News
-        # always send to project members except when mail_notification is set to 'none'
-        true
       end
     end
   end
@@ -1079,7 +1076,6 @@ class User < Principal
 
     substitute = User.anonymous
     Attachment.where(['author_id = ?', id]).update_all(['author_id = ?', substitute.id])
-    Comment.where(['author_id = ?', id]).update_all(['author_id = ?', substitute.id])
     Issue.where(['author_id = ?', id]).update_all(['author_id = ?', substitute.id])
     Issue.where(['assigned_to_id = ?', id]).update_all('assigned_to_id = NULL')
     Journal.where(['user_id = ?', id]).update_all(['user_id = ?', substitute.id])
@@ -1090,8 +1086,6 @@ class User < Principal
     JournalDetail.
       where(["property = 'attr' AND prop_key = 'assigned_to_id' AND value = ?", id.to_s]).
       update_all(['value = ?', substitute.id.to_s])
-    Message.where(['author_id = ?', id]).update_all(['author_id = ?', substitute.id])
-    News.where(['author_id = ?', id]).update_all(['author_id = ?', substitute.id])
     # Remove private queries and keep public ones
     ::Query.where('user_id = ? AND visibility = ?', id, ::Query::VISIBILITY_PRIVATE).delete_all
     ::Query.where(['user_id = ?', id]).update_all(['user_id = ?', substitute.id])

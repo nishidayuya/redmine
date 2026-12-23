@@ -25,7 +25,7 @@ module Redmine
         cattr_accessor :object_types
 
         self.object_types = Concurrent::Set.new(%w[
-          issues versions news messages projects documents journals
+          issues versions projects journals
         ])
 
         class << self

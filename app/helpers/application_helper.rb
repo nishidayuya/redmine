@@ -163,19 +163,6 @@ module ApplicationHelper
     link_to label, url, html_options
   end
 
-  # Generates a link to a message
-  def link_to_message(message, options={}, html_options = nil)
-    link_to(
-      message.subject.truncate(60),
-      board_message_url(message.board_id, message.parent_id || message.id, {
-        :r => (message.parent_id && message.id),
-        :anchor => (message.parent_id ? "message-#{message.id}" : nil),
-        :only_path => true
-      }.merge(options)),
-      html_options
-    )
-  end
-
   # Generates a link to a project if active
   # Examples:
   #
@@ -220,11 +207,8 @@ module ApplicationHelper
   def link_to_record(record)
     case record.class.name
     when 'CustomValue' then link_to_record(record.customized)
-    when 'Document' then link_to(record.title, document_path(record))
     when 'Group' then link_to(record.name, group_path(record))
     when 'Issue' then link_to_issue(record, :subject => false)
-    when 'Message' then link_to_message(record)
-    when 'News' then link_to(record.title, news_path(record))
     when 'Project' then link_to_project(record)
     when 'User' then link_to_user(record)
     when 'Version' then link_to_version(record)
@@ -992,19 +976,9 @@ module ApplicationHelper
   #     version:"1.0 beta 2" -> Link to version named "1.0 beta 2"
   #   Attachments:
   #     attachment:file.zip -> Link to the attachment of the current object named file.zip
-  #   Forums:
-  #     forum#1 -> Link to forum with id 1
-  #     forum:Support -> Link to forum named "Support"
-  #     forum:"Technical Support" -> Link to forum named "Technical Support"
-  #   Forum messages:
-  #     message#1218 -> Link to message with id 1218
   #   Projects:
   #     project:someproject -> Link to project named "someproject"
   #     project#3 -> Link to project with id 3
-  #   News:
-  #     news#2 -> Link to news item with id 1
-  #     news:Greetings -> Link to news item named "Greetings"
-  #     news:"First Release" -> Link to news item named "First Release"
   #   Users:
   #     user:jsmith -> Link to user with login jsmith
   #     @jsmith -> Link to user with login jsmith
@@ -1063,29 +1037,9 @@ module ApplicationHelper
               elsif identifier == 'note'
                 link = link_to("#note-#{comment_id}", "#note-#{comment_id}")
               end
-            when 'document'
-              if document = Document.visible.find_by_id(oid)
-                link = link_to(document.title,
-                               document_url(document, :only_path => only_path),
-                               :class => 'document')
-              end
             when 'version'
               if version = Version.visible.find_by_id(oid)
                 link = link_to(version.name, version_url(version, :only_path => only_path), :class => 'version')
-              end
-            when 'message'
-              if message = Message.visible.find_by_id(oid)
-                link = link_to_message(message, {:only_path => only_path}, :class => 'message')
-              end
-            when 'forum'
-              if board = Board.visible.find_by_id(oid)
-                link = link_to(board.name,
-                               project_board_url(board.project, board, :only_path => only_path),
-                               :class => 'board')
-              end
-            when 'news'
-              if news = News.visible.find_by_id(oid)
-                link = link_to(news.title, news_url(news, :only_path => only_path), :class => 'news')
               end
             when 'project'
               if p = Project.visible.find_by_id(oid)
@@ -1098,25 +1052,9 @@ module ApplicationHelper
           when ':'
             name = remove_double_quotes(identifier)
             case prefix
-            when 'document'
-              if project && document = project.documents.visible.find_by_title(name)
-                link = link_to(document.title,
-                               document_url(document, :only_path => only_path),
-                               :class => 'document')
-              end
             when 'version'
               if project && version = project.versions.visible.find_by_name(name)
                 link = link_to(version.name, version_url(version, :only_path => only_path), :class => 'version')
-              end
-            when 'forum'
-              if project && board = project.boards.visible.find_by_name(name)
-                link = link_to(board.name,
-                               project_board_url(board.project, board, :only_path => only_path),
-                               :class => 'board')
-              end
-            when 'news'
-              if project && news = project.news.visible.find_by_title(name)
-                link = link_to(news.title, news_url(news, :only_path => only_path), :class => 'news')
               end
             when 'attachment'
               attachments = options[:attachments] || []

@@ -25,7 +25,6 @@ class WelcomeController < ApplicationController
   skip_before_action :check_if_login_required, only: [:robots]
 
   def index
-    @news = News.latest User.current
   end
 
   def robots

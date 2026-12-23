@@ -60,23 +60,6 @@ class Attachment < ApplicationRecord
           preload(:author, :container)
       end
   )
-  acts_as_activity_provider(
-    :type => 'documents',
-    :permission => :view_documents,
-    :author_key => :author_id,
-    :scope =>
-      proc do
-        select("#{Attachment.table_name}.*").
-          joins(
-            "LEFT JOIN #{Document.table_name} " \
-            "ON #{Attachment.table_name}.container_type='Document' " \
-            "AND #{Document.table_name}.id = #{Attachment.table_name}.container_id " \
-            "LEFT JOIN #{Project.table_name} " \
-            "ON #{Document.table_name}.project_id = #{Project.table_name}.id"
-          ).
-          preload(:author, :container)
-      end
-  )
 
   cattr_accessor :storage_path
   @@storage_path = Redmine::Configuration['attachments_storage_path'] || File.join(Rails.root, "files")

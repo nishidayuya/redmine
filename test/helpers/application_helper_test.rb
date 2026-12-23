@@ -290,21 +290,9 @@ class ApplicationHelperTest < Redmine::HelperTest
         :class => Issue.find(3).css_classes,
         :title => 'Status: New'
       )
-    document_link =
-      link_to(
-        'Test document',
-        {:controller => 'documents', :action => 'show', :id => 1},
-        :class => 'document'
-      )
     version_link = link_to('1.0',
                            {:controller => 'versions', :action => 'show', :id => 2},
                            :class => 'version')
-
-    board_url = {:controller => 'boards', :action => 'show', :id => 2, :project_id => 'ecookbook'}
-
-    message_url = {:controller => 'messages', :action => 'show', :board_id => 1, :id => 4}
-
-    news_url = {:controller => 'news', :action => 'show', :id => 1}
 
     project_url = {:controller => 'projects', :action => 'show', :id => 'subproject1'}
 
@@ -321,23 +309,10 @@ class ApplicationHelperTest < Redmine::HelperTest
       '##3-14'                      => ext_note_link,
       '##3#note-14'                 => ext_note_link2,
       '##03'                        => '##03',
-      # documents
-      'document#1'                  => document_link,
-      'document:"Test document"'    => document_link,
       # versions
       'version#2'                   => version_link,
       'version:1.0'                 => version_link,
       'version:"1.0"'               => version_link,
-      # forum
-      'forum#2'                     => link_to('Discussion', board_url, :class => 'board'),
-      'forum:Discussion'            => link_to('Discussion', board_url, :class => 'board'),
-      # message
-      'message#4'                   => link_to('Post 2', message_url, :class => 'message'),
-      'message#5'                   =>
-        link_to('RE: post 2', message_url.merge(:anchor => 'message-5', :r => 5), :class => 'message'),
-      # news
-      'news#1'                      => link_to('eCookbook first release !', news_url, :class => 'news'),
-      'news:"eCookbook first release !"'        => link_to('eCookbook first release !', news_url, :class => 'news'),
       # project
       'project#3'                   => link_to('eCookbook Subproject 1', project_url, :class => 'project'),
       'project:subproject1'         => link_to('eCookbook Subproject 1', project_url, :class => 'project'),
@@ -451,11 +426,6 @@ class ApplicationHelperTest < Redmine::HelperTest
 
   def test_cross_project_redmine_links
     to_test = {
-      # documents
-      'document:"Test document"'              => 'document:"Test document"',
-      'ecookbook:document:"Test document"'    =>
-          link_to("Test document", "/documents/1", :class => "document"),
-      'invalid:document:"Test document"'      => 'invalid:document:"Test document"',
       # versions
       'version:"1.0"'                         => 'version:"1.0"',
       'ecookbook:version:"1.0"'               =>
@@ -1259,11 +1229,8 @@ class ApplicationHelperTest < Redmine::HelperTest
   def test_link_to_record
     [
       [custom_values(:custom_values_007), '<a href="/projects/ecookbook">eCookbook</a>'],
-      [documents(:documents_001),         '<a href="/documents/1">Test document</a>'],
       [Group.find(10),                    '<a href="/groups/10">A Team</a>'],
       [issues(:issues_001),               link_to_issue(issues(:issues_001), :subject => false)],
-      [messages(:messages_001),           '<a href="/boards/1/topics/1">First post</a>'],
-      [news(:news_001),                   '<a href="/news/1">eCookbook first release !</a>'],
       [projects(:projects_001),           '<a href="/projects/ecookbook">eCookbook</a>'],
       [users(:users_001),                 '<a class="user active" href="/users/1">Redmine Admin</a>'],
       [versions(:versions_001),           '<a title="07/01/2006" href="/versions/1">eCookbook - 0.1</a>']
@@ -1280,16 +1247,9 @@ class ApplicationHelperTest < Redmine::HelperTest
       project.save
     end
 
-    news_attachment = attachments(:attachments_004)
-    news_attachment.container = news(:news_001)
-    news_attachment.save!
-
     [
       [project_custom_value_attachment, '<a href="/projects/ecookbook">eCookbook</a>'],
-      [attachments(:attachments_002),   '<a href="/documents/1">Test document</a>'],
       [attachments(:attachments_001),   link_to_issue(issues(:issues_003), :subject => false)],
-      [attachments(:attachments_013),   '<a href="/boards/1/topics/1">First post</a>'],
-      [news_attachment,                 '<a href="/news/1">eCookbook first release !</a>'],
       [attachments(:attachments_008),   '<a href="/projects/ecookbook/files">Files</a>'],
       [attachments(:attachments_009),   '<a href="/projects/ecookbook/files">Files</a>'],
     ].each do |attachment, link|

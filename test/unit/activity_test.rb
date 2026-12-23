@@ -49,7 +49,6 @@ class ActivityTest < ActiveSupport::TestCase
     assert_not_nil events
 
     assert events.include?(Issue.find(1))
-    assert events.include?(Message.find(5))
     # Issue of a private project
     assert !events.include?(Issue.find(4))
     # Private issue and comment
@@ -114,13 +113,6 @@ class ActivityTest < ActiveSupport::TestCase
   def test_event_group_for_project_time_entry
     time = TimeEntry.where(:issue_id => nil).first
     assert_equal time, time.event_group
-  end
-
-  def test_event_group_for_message
-    message = Message.find(1)
-    reply = message.children.first
-    assert_equal message, message.event_group
-    assert_equal message, reply.event_group
   end
 
   class TestActivityProviderWithPermission

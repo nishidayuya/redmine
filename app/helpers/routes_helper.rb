@@ -36,14 +36,6 @@ module RoutesHelper
     end
   end
 
-  def _project_news_path(project, *)
-    if project
-      project_news_index_path(project, *)
-    else
-      news_index_path(*)
-    end
-  end
-
   def _new_project_issue_path(project, *)
     if project
       new_project_issue_path(project, *)
@@ -94,10 +86,6 @@ module RoutesHelper
     else
       bulk_update_issues_path(*)
     end
-  end
-
-  def board_path(board, *)
-    project_board_path(board.project, board, *)
   end
 
   def _project_members_path(project, parameters = {})

@@ -210,8 +210,6 @@ class ProjectTest < ActiveSupport::TestCase
     assert_equal 2, @ecookbook.members.size
     # and 1 is locked
     assert_equal 3, Member.where(:project_id => @ecookbook.id).count
-    # some boards
-    assert @ecookbook.boards.any?
 
     # generate some dependent objects
     overridden_activity = TimeEntryActivity.new({:name => "Project", :project => @ecookbook})
@@ -225,7 +223,6 @@ class ProjectTest < ActiveSupport::TestCase
     assert_raise(ActiveRecord::RecordNotFound) {Project.find(@ecookbook.id)}
     # make sure related data was removed
     assert_not Member.where(:project_id => @ecookbook.id).exists?
-    assert_not Board.where(:project_id => @ecookbook.id).exists?
     assert_not Issue.where(:project_id => @ecookbook.id).exists?
     assert_not Enumeration.where(:project_id => @ecookbook.id).exists?
 
@@ -260,18 +257,14 @@ class ProjectTest < ActiveSupport::TestCase
     assert_equal 0, Issue.count
     assert_equal 0, Journal.count
     assert_equal 0, JournalDetail.count
-    # The attachments of the wiki pages in the fixtures belong to no project
-    # since the wiki was removed.
-    attachments = Attachment.where.not(:container_type => 'WikiPage')
+    # The attachments of the wiki pages, the documents and the forum messages
+    # in the fixtures belong to no project since those features were removed.
+    attachments = Attachment.where.not(:container_type => %w(WikiPage Document Message))
     assert_equal 0, attachments.count, "Attachments were not deleted: #{attachments.to_a.inspect}"
     assert_equal 0, EnabledModule.count
     assert_equal 0, IssueCategory.count
     assert_equal 0, IssueRelation.count
-    assert_equal 0, Board.count
-    assert_equal 0, Message.count
-    assert_equal 0, News.count
     assert_equal 0, Query.where("project_id IS NOT NULL").count
-    assert_equal 0, Comment.count
     assert_equal 0, TimeEntry.count
     assert_equal 0, Version.count
     assert_equal 0, Watcher.count
@@ -697,8 +690,8 @@ class ProjectTest < ActiveSupport::TestCase
     with_settings :default_projects_modules => ['issue_tracking', 'repository'] do
       project = Project.new
 
-      project.enabled_module_names = %w(issue_tracking news)
-      assert_equal %w(issue_tracking news), project.enabled_module_names.sort
+      project.enabled_module_names = %w(issue_tracking calendar)
+      assert_equal %w(calendar issue_tracking), project.enabled_module_names.sort
     end
   end
 

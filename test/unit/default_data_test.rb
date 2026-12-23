@@ -34,7 +34,6 @@ class DefaultDataTest < ActiveSupport::TestCase
   def test_load
     clear_data
     assert Redmine::DefaultData::Loader::load('en')
-    assert DocumentCategory.exists?
     assert IssuePriority.exists?
     assert TimeEntryActivity.exists?
     assert WorkflowTransition.exists?
@@ -46,7 +45,6 @@ class DefaultDataTest < ActiveSupport::TestCase
       clear_data
       begin
         assert Redmine::DefaultData::Loader::load(lang, :workflow => false)
-        assert DocumentCategory.exists?
         assert IssuePriority.exists?
         assert TimeEntryActivity.exists?
         assert Query.exists?

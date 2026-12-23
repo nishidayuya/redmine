@@ -20,7 +20,7 @@
 module Redmine
   module Reaction
     # Types of objects that can have reactions
-    REACTABLE_TYPES = %w(Journal Issue Message News Comment)
+    REACTABLE_TYPES = %w(Journal Issue)
 
     # Returns true if the user can view the reaction of the object
     def self.visible?(object, user = User.current)

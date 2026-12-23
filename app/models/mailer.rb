@@ -150,28 +150,6 @@ class Mailer < ActionMailer::Base
     end
   end
 
-  # Builds a mail to user about a new document.
-  def document_added(user, document, author)
-    redmine_headers 'Project' => document.project.identifier
-    @author = author
-    @document = document
-    @user = user
-    @document_url = url_for(:controller => 'documents', :action => 'show', :id => document)
-    mail :to => user,
-      :subject => "[#{document.project.name}] #{l(:label_document_new)}: #{document.title}"
-  end
-
-  # Notifies users that document was created by author
-  #
-  # Example:
-  #   Mailer.deliver_document_added(document, author)
-  def self.deliver_document_added(document, author)
-    users = document.notified_users
-    users.each do |user|
-      document_added(user, document, author).deliver_later
-    end
-  end
-
   # Builds a mail to user about new attachements.
   def attachments_added(user, attachments)
     container = attachments.first.container
@@ -185,9 +163,6 @@ class Mailer < ActionMailer::Base
     when 'Version'
       added_to_url = url_for(:controller => 'files', :action => 'index', :project_id => container.project)
       added_to = "#{l(:label_version)}: #{container.name}"
-    when 'Document'
-      added_to_url = url_for(:controller => 'documents', :action => 'show', :id => container.id)
-      added_to = "#{l(:label_document)}: #{container.title}"
     end
     summary = l(:label_attachment_summary,
                 :filename => attachments.first.filename,
@@ -210,91 +185,10 @@ class Mailer < ActionMailer::Base
     case container.class.name
     when 'Project', 'Version'
       users = container.project.notified_users.select {|user| user.allowed_to?(:view_files, container.project)}
-    when 'Document'
-      users = container.notified_users
     end
 
     users.each do |user|
       attachments_added(user, attachments).deliver_later
-    end
-  end
-
-  # Builds a mail to user about a new news.
-  def news_added(user, news)
-    redmine_headers 'Project' => news.project.identifier
-    @author = news.author
-    message_id news
-    references news
-    @news = news
-    @user = user
-    @news_url = url_for(:controller => 'news', :action => 'show', :id => news)
-    mail :to => user,
-      :subject => "[#{news.project.name}] #{l(:label_news)}: #{news.title}"
-  end
-
-  # Notifies users about new news
-  #
-  # Example:
-  #   Mailer.deliver_news_added(news)
-  def self.deliver_news_added(news)
-    users = news.notified_users | news.notified_watchers_for_added_news
-    users.each do |user|
-      news_added(user, news).deliver_later
-    end
-  end
-
-  # Builds a mail to user about a new news comment.
-  def news_comment_added(user, comment)
-    news = comment.commented
-    redmine_headers 'Project' => news.project.identifier
-    @author = comment.author
-    message_id comment
-    references news
-    @news = news
-    @comment = comment
-    @user = user
-    @news_url = url_for(:controller => 'news', :action => 'show', :id => news)
-    mail :to => user,
-     :subject => "Re: [#{news.project.name}] #{l(:label_news)}: #{news.title}"
-  end
-
-  # Notifies users about a new comment on a news
-  #
-  # Example:
-  #   Mailer.deliver_news_comment_added(comment)
-  def self.deliver_news_comment_added(comment)
-    news = comment.commented
-    users = news.notified_users | news.notified_watchers
-    users.each do |user|
-      news_comment_added(user, comment).deliver_later
-    end
-  end
-
-  # Builds a mail to user about a new message.
-  def message_posted(user, message)
-    redmine_headers 'Project' => message.project.identifier,
-                    'Topic-Id' => (message.parent_id || message.id)
-    @author = message.author
-    message_id message
-    references message.root
-    @message = message
-    @user = user
-    @message_url = url_for(message.event_url)
-    mail :to => user,
-      :subject => "[#{message.board.project.name} - #{message.board.name} - msg#{message.root.id}] #{message.subject}"
-  end
-
-  # Notifies users about a new forum message.
-  #
-  # Example:
-  #   Mailer.deliver_message_posted(message)
-  def self.deliver_message_posted(message)
-    users  = message.notified_users
-    users |= message.root.notified_watchers
-    users |= message.board.notified_watchers
-
-    users.each do |user|
-      message_posted(user, message).deliver_later
     end
   end
 

@@ -198,12 +198,10 @@ class WatcherTest < ActiveSupport::TestCase
     # public
     Watcher.create!(:watchable => Issue.find(1), :user => user)
     Watcher.create!(:watchable => Issue.find(2), :user => user)
-    Watcher.create!(:watchable => Message.find(1), :user => user)
 
     # private project (id: 2)
     Member.create!(:project => Project.find(2), :principal => user, :role_ids => [1])
     Watcher.create!(:watchable => Issue.find(4), :user => user)
-    Watcher.create!(:watchable => Message.find(7), :user => user)
 
     assert_no_difference 'Watcher.count' do
       Watcher.prune(:user => User.find(9))
@@ -211,7 +209,7 @@ class WatcherTest < ActiveSupport::TestCase
 
     Member.delete_all
 
-    assert_difference 'Watcher.count', -2 do
+    assert_difference 'Watcher.count', -1 do
       Watcher.prune(:user => User.find(9))
     end
 

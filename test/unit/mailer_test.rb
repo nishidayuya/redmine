@@ -314,27 +314,6 @@ class MailerTest < ActiveSupport::TestCase
     end
   end
 
-  def test_should_not_send_email_without_recipient
-    news = News.first
-    user = news.author
-    # Remove members except news author
-    news.project.memberships.each {|m| m.destroy unless m.user == user}
-
-    user.pref.no_self_notified = false
-    user.pref.save
-    User.current = user
-    Mailer.deliver_news_added(news.reload)
-    assert_equal 1, last_email.to.size
-
-    # nobody to notify
-    user.pref.no_self_notified = true
-    user.pref.save
-    User.current = user
-    ActionMailer::Base.deliveries.clear
-    Mailer.deliver_news_added(news.reload)
-    assert ActionMailer::Base.deliveries.empty?
-  end
-
   def test_issue_add_message_id
     issue = Issue.find(2)
     Mailer.deliver_issue_add(issue)
@@ -357,54 +336,6 @@ class MailerTest < ActiveSupport::TestCase
       # link to the update
       assert_select "a[href=?]",
                     "http://localhost:3000/issues/#{journal.journalized_id}#change-#{journal.id}"
-    end
-  end
-
-  def test_message_posted_message_id
-    message = Message.find(1)
-    attachment = message.attachments.first
-    Mailer.deliver_message_posted(message)
-    mail = last_email
-    uid = destination_user(mail).id
-    assert_include "redmine.message-1.20070512151532.#{uid}@example.net", mail.message_id
-    assert_include "redmine.message-1.20070512151532.#{uid}@example.net", mail.references
-    assert_select_email do
-      # link to the message
-      assert_select "a[href=?]",
-                    "http://localhost:3000/boards/#{message.board.id}/topics/#{message.id}",
-                    :text => message.subject
-      # link to the attachments download
-      assert_select 'fieldset.attachments' do
-        assert_select 'a[href=?]',
-                      "http://localhost:3000/attachments/download/#{attachment.id}/#{attachment.filename}",
-                      :text => attachment.filename
-      end
-    end
-  end
-
-  def test_reply_posted_message_id
-    set_tmp_attachments_directory
-    message = Message.find(3)
-    attachment = Attachment.generate!(
-      :container => message,
-      :file => uploaded_test_file('testfile.txt', 'text/plain')
-    )
-    Mailer.deliver_message_posted(message)
-    mail = last_email
-    uid = destination_user(mail).id
-    assert_include "redmine.message-3.20070512151802.#{uid}@example.net", mail.message_id
-    assert_include "redmine.message-1.20070512151532.#{uid}@example.net", mail.references
-    assert_select_email do
-      # link to the reply
-      assert_select "a[href=?]",
-                    "http://localhost:3000/boards/#{message.board.id}/topics/#{message.root.id}?r=#{message.id}#message-#{message.id}",
-                    :text => message.subject
-      # link to the attachments download
-      assert_select 'fieldset.attachments' do
-        assert_select 'a[href=?]',
-                      "http://localhost:3000/attachments/download/#{attachment.id}/testfile.txt",
-                      :text => 'testfile.txt'
-      end
     end
   end
 
@@ -754,30 +685,6 @@ class MailerTest < ActiveSupport::TestCase
     assert last_email.to.any?
     assert_select_email do
       assert_select "a[href=?]", "http://localhost:3000/projects/ecookbook/files"
-    end
-  end
-
-  def test_news_added_should_notify_project_news_watchers
-    set_tmp_attachments_directory
-    user1 = User.generate!
-    user2 = User.generate!
-    news = News.find(1)
-    news.project.enabled_module('news').add_watcher(user1)
-    attachment = Attachment.generate!(
-      :container => news,
-      :file => uploaded_test_file('testfile.txt', 'text/plain')
-    )
-
-    Mailer.deliver_news_added(news)
-    assert_include user1.mail, recipients
-    assert_not_include user2.mail, recipients
-    assert_select_email do
-      # link to the attachments download
-      assert_select 'fieldset.attachments' do
-        assert_select 'a[href=?]',
-                      "http://localhost:3000/attachments/download/#{attachment.id}/testfile.txt",
-                      :text => 'testfile.txt'
-      end
     end
   end
 

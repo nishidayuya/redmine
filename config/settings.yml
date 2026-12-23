@@ -282,10 +282,7 @@ default_projects_modules:
   default:
   - issue_tracking
   - time_tracking
-  - news
-  - documents
   - files
-  - boards
   - calendar
   - gantt
 default_projects_tracker_ids:

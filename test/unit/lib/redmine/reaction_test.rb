@@ -81,43 +81,43 @@ class Redmine::ReactionTest < ActiveSupport::TestCase
     Setting.reactions_enabled = '0'
 
     User.current = users(:users_002)
-    news1 = news(:news_001)
+    issue1 = issues(:issues_001)
 
     # Stub the Setting to avoid executing queries for retrieving settings,
     # making it easier to confirm no queries are executed by preload_reaction_details().
     Setting.stubs(:reactions_enabled?).returns(false)
 
     assert_no_queries do
-      News.preload_reaction_details([news1])
+      Issue.preload_reaction_details([issue1])
     end
 
-    assert_nil news1.instance_variable_get(:@reaction_detail)
+    assert_nil issue1.instance_variable_get(:@reaction_detail)
   end
 
   test 'reaction_detail loads and returns ReactionDetail if it is not preloaded' do
-    message7 = messages(:messages_007)
+    journal1 = journals(:journals_001)
 
     User.current = users(:users_002)
-    assert_nil message7.instance_variable_get(:@reaction_detail)
+    assert_nil journal1.instance_variable_get(:@reaction_detail)
 
     assert_equal Reaction::Detail.new(
       visible_users: [users(:users_002)],
-      user_reaction: reactions(:reaction_009)
-    ), message7.reaction_detail
+      user_reaction: reactions(:reaction_004)
+    ), journal1.reaction_detail
   end
 
   test 'load_reaction_detail loads ReactionDetail for the object itself' do
-    comment1 = comments(:comments_001)
+    journal1 = journals(:journals_001)
 
     User.current = users(:users_001)
-    assert_nil comment1.instance_variable_get(:@reaction_detail)
+    assert_nil journal1.instance_variable_get(:@reaction_detail)
 
-    comment1.load_reaction_detail
+    journal1.load_reaction_detail
 
     assert_equal Reaction::Detail.new(
       visible_users: [users(:users_002)],
       user_reaction: nil
-    ), comment1.reaction_detail
+    ), journal1.reaction_detail
   end
 
   test 'visible? returns true when reactions are enabled and object is visible to user' do
@@ -148,10 +148,7 @@ class Redmine::ReactionTest < ActiveSupport::TestCase
   test 'editable? returns true for various reactable objects when user is logged in, object is visible, and project is active' do
     reactable_objects = {
       issue: issues(:issues_007),
-      message: messages(:messages_001),
-      news: news(:news_001),
-      journal: journals(:journals_001),
-      comment: comments(:comments_002)
+      journal: journals(:journals_001)
     }
     user = users(:users_002)
 

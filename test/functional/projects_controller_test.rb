@@ -767,13 +767,13 @@ class ProjectsControllerTest < Redmine::ControllerTest
             :project => {
               :name => "blog",
               :identifier => "",
-              :enabled_module_names => %w(issue_tracking news)
+              :enabled_module_names => %w(issue_tracking calendar)
             }
           }
         )
       end
       assert_response :success
-      %w(issue_tracking news).each do |mod|
+      %w(issue_tracking calendar).each do |mod|
         assert_select 'input[name=?][value=?][checked=checked]', 'project[enabled_module_names][]', mod
       end
       assert_select 'input[name=?][checked=checked]', 'project[enabled_module_names][]', :count => 2
@@ -1241,11 +1241,10 @@ class ProjectsControllerTest < Redmine::ControllerTest
     get(:settings, :params => {:id => project.id})
     assert_response :forbidden
 
-    role.add_permission! :manage_boards, :manage_project_activities
+    role.add_permission! :manage_project_activities
     get(:settings, :params => {:id => project.id})
     assert_response :success
-    assert_select 'a[id^=tab-]', 2
-    assert_select 'a#tab-boards'
+    assert_select 'a[id^=tab-]', 1
     assert_select 'a#tab-activities'
   end
 

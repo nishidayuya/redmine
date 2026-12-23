@@ -98,35 +98,9 @@ module Redmine
           map.permission :import_time_entries, {}
         end
 
-        map.project_module :news do |map|
-          map.permission :view_news, {:news => [:index, :show]}, :read => true
-          map.permission :manage_news, {:news => [:new, :create, :edit, :update, :destroy], :comments => [:destroy], :attachments => :upload}, :require => :member
-          map.permission :comment_news, {:comments => :create}
-        end
-
-        map.project_module :documents do |map|
-          map.permission :view_documents, {:documents => [:index, :show, :download]}, :read => true
-          map.permission :add_documents, {:documents => [:new, :create, :add_attachment], :attachments => :upload}, :require => :loggedin
-          map.permission :edit_documents, {:documents => [:edit, :update, :add_attachment], :attachments => :upload}, :require => :loggedin
-          map.permission :delete_documents, {:documents => [:destroy]}, :require => :loggedin
-        end
-
         map.project_module :files do |map|
           map.permission :view_files, {:files => :index, :versions => :download}, :read => true
           map.permission :manage_files, {:files => [:new, :create], :attachments => :upload}, :require => :loggedin
-        end
-
-        map.project_module :boards do |map|
-          map.permission :view_messages, {:boards => [:index, :show], :messages => [:show]}, :read => true
-          map.permission :add_messages, {:messages => [:new, :reply, :quote], :attachments => :upload}
-          map.permission :edit_messages, {:messages => :edit, :attachments => :upload}, :require => :member
-          map.permission :edit_own_messages, {:messages => :edit, :attachments => :upload}, :require => :loggedin
-          map.permission :delete_messages, {:messages => :destroy}, :require => :member
-          map.permission :delete_own_messages, {:messages => :destroy}, :require => :loggedin
-          map.permission :view_message_watchers, {}, :read => true
-          map.permission :add_message_watchers, {:watchers => [:new, :create, :autocomplete_for_user, :autocomplete_for_mention]}
-          map.permission :delete_message_watchers, {:watchers => :destroy}
-          map.permission :manage_boards, {:projects => :settings, :boards => [:new, :create, :edit, :update, :destroy]}, :require => :member
         end
 
         map.project_module :calendar do |map|
@@ -207,16 +181,6 @@ module Redmine
               User.current.allowed_to?(:view_calendar, nil, :global => true) &&
                 EnabledModule.exists?(:project => Project.visible, :name => :calendar)
             end
-        )
-        menu.push(
-          :news,
-          {:controller => 'news', :action => 'index'},
-          :if =>
-            Proc.new do
-              User.current.allowed_to?(:view_news, nil, :global => true) &&
-                EnabledModule.exists?(:project => Project.visible, :name => :news)
-            end,
-          :caption => :label_news_plural
         )
       end
 
@@ -302,12 +266,6 @@ module Redmine
         menu.push :new_timelog, {:controller => 'timelog', :action => 'new'},
                   :param => :project_id, :caption => :button_log_time,
                   :parent => :new_object
-        menu.push :new_news, {:controller => 'news', :action => 'new'},
-                  :param => :project_id, :caption => :label_news_new,
-                  :parent => :new_object
-        menu.push :new_document, {:controller => 'documents', :action => 'new'},
-                  :param => :project_id, :caption => :label_document_new,
-                  :parent => :new_object
         menu.push :new_file, {:controller => 'files', :action => 'new'},
                   :param => :project_id, :caption => :label_attachment_new,
                   :parent => :new_object
@@ -347,13 +305,6 @@ module Redmine
                   :param => :project_id, :caption => :label_gantt
         menu.push :calendar, {:controller => 'calendars', :action => 'show'},
                   :param => :project_id, :caption => :label_calendar
-        menu.push :news, {:controller => 'news', :action => 'index'},
-                  :param => :project_id, :caption => :label_news_plural
-        menu.push :documents, {:controller => 'documents', :action => 'index'},
-                  :param => :project_id, :caption => :label_document_plural
-        menu.push :boards, {:controller => 'boards', :action => 'index', :id => nil},
-                  :param => :project_id,
-                  :if => Proc.new {|p| p.boards.any?}, :caption => :label_board_plural
         menu.push :files, {:controller => 'files', :action => 'index'},
                   :caption => :label_file_plural, :param => :project_id
         menu.push :settings, {:controller => 'projects', :action => 'settings'},
@@ -362,18 +313,12 @@ module Redmine
 
       Activity.map do |activity|
         activity.register :issues, :class_name => %w(Issue Journal)
-        activity.register :news
-        activity.register :documents, :class_name => %w(Document Attachment)
         activity.register :files, :class_name => 'Attachment'
-        activity.register :messages, :default => false
         activity.register :time_entries, :default => false
       end
 
       Search.map do |search|
         search.register :issues
-        search.register :news
-        search.register :documents
-        search.register :messages
         search.register :projects
       end
 

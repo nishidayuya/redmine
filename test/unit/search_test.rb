@@ -25,8 +25,6 @@ class SearchTest < ActiveSupport::TestCase
     @project = Project.find(1)
     @issue_keyword = 'unable to print recipes'
     @issue = Issue.find(1)
-    @changeset_keyword = 'very first commit'
-    @changeset = Changeset.find(100)
   end
 
   def test_search_by_anonymous
@@ -34,24 +32,16 @@ class SearchTest < ActiveSupport::TestCase
 
     r = Issue.search_results(@issue_keyword)
     assert r.include?(@issue)
-    r = Changeset.search_results(@changeset_keyword)
-    assert r.include?(@changeset)
 
-    # Removes the :view_changesets permission from Anonymous role
-    remove_permission Role.anonymous, :view_changesets
     User.current = nil
 
     r = Issue.search_results(@issue_keyword)
     assert r.include?(@issue)
-    r = Changeset.search_results(@changeset_keyword)
-    assert !r.include?(@changeset)
 
     # Make the project private
     @project.update_attribute :is_public, false
     r = Issue.search_results(@issue_keyword)
     assert !r.include?(@issue)
-    r = Changeset.search_results(@changeset_keyword)
-    assert !r.include?(@changeset)
   end
 
   def test_search_by_user
@@ -60,24 +50,16 @@ class SearchTest < ActiveSupport::TestCase
 
     r = Issue.search_results(@issue_keyword)
     assert r.include?(@issue)
-    r = Changeset.search_results(@changeset_keyword)
-    assert r.include?(@changeset)
 
-    # Removes the :view_changesets permission from Non member role
-    remove_permission Role.non_member, :view_changesets
     User.current = User.find_by_login('rhill')
 
     r = Issue.search_results(@issue_keyword)
     assert r.include?(@issue)
-    r = Changeset.search_results(@changeset_keyword)
-    assert !r.include?(@changeset)
 
     # Make the project private
     @project.update_attribute :is_public, false
     r = Issue.search_results(@issue_keyword)
     assert !r.include?(@issue)
-    r = Changeset.search_results(@changeset_keyword)
-    assert !r.include?(@changeset)
   end
 
   def test_search_by_allowed_member
@@ -86,36 +68,24 @@ class SearchTest < ActiveSupport::TestCase
 
     r = Issue.search_results(@issue_keyword)
     assert r.include?(@issue)
-    r = Changeset.search_results(@changeset_keyword)
-    assert r.include?(@changeset)
 
     # Make the project private
     @project.update_attribute :is_public, false
     r = Issue.search_results(@issue_keyword)
     assert r.include?(@issue)
-    r = Changeset.search_results(@changeset_keyword)
-    assert r.include?(@changeset)
   end
 
   def test_search_by_unallowed_member
-    # Removes the :view_changesets permission from user's and non member role
-    remove_permission Role.find(1), :view_changesets
-    remove_permission Role.non_member, :view_changesets
-
     User.current = User.find_by_login('jsmith')
     assert User.current.projects.include?(@project)
 
     r = Issue.search_results(@issue_keyword)
     assert r.include?(@issue)
-    r = Changeset.search_results(@changeset_keyword)
-    assert !r.include?(@changeset)
 
     # Make the project private
     @project.update_attribute :is_public, false
     r = Issue.search_results(@issue_keyword)
     assert r.include?(@issue)
-    r = Changeset.search_results(@changeset_keyword)
-    assert !r.include?(@changeset)
   end
 
   def test_search_issue_with_multiple_hits_in_journals

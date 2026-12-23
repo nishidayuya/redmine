@@ -1241,11 +1241,10 @@ class ProjectsControllerTest < Redmine::ControllerTest
     get(:settings, :params => {:id => project.id})
     assert_response :forbidden
 
-    role.add_permission! :manage_repository, :manage_boards, :manage_project_activities
+    role.add_permission! :manage_boards, :manage_project_activities
     get(:settings, :params => {:id => project.id})
     assert_response :success
-    assert_select 'a[id^=tab-]', 3
-    assert_select 'a#tab-repositories'
+    assert_select 'a[id^=tab-]', 2
     assert_select 'a#tab-boards'
     assert_select 'a#tab-activities'
   end

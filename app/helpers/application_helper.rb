@@ -163,25 +163,6 @@ module ApplicationHelper
     link_to label, url, html_options
   end
 
-  # Generates a link to a SCM revision
-  # Options:
-  # * :text - Link text (default to the formatted revision)
-  def link_to_revision(revision, repository, options={})
-    if repository.is_a?(Project)
-      repository = repository.repository
-    end
-    text = options.delete(:text) || format_revision(revision)
-    rev = revision.respond_to?(:identifier) ? revision.identifier : revision
-    link_to(
-      h(text),
-      {:controller => 'repositories', :action => 'revision',
-       :id => repository.project,
-       :repository_id => repository.identifier_param, :rev => rev},
-      :title => l(:label_revision_id, format_revision(revision)),
-      :accesskey => options[:accesskey]
-    )
-  end
-
   # Generates a link to a message
   def link_to_message(message, options={}, html_options = nil)
     link_to(
@@ -448,11 +429,6 @@ module ApplicationHelper
     else
       h("#{version.project} - #{version}")
     end
-  end
-
-  def format_changeset_comments(changeset, options={})
-    method = options[:short] ? :short_comments : :comments
-    textilizable changeset, method, project: changeset.project, formatting: Setting.commit_logs_formatting?
   end
 
   def due_date_distance_in_words(date)
@@ -826,11 +802,6 @@ module ApplicationHelper
     Redmine::SyntaxHighlighting.highlight_by_filename(content, name)
   end
 
-  def to_path_param(path)
-    str = path.to_s.split(%r{[/\\]}).select{|p| !p.blank?}.join("/")
-    (str.presence)
-  end
-
   def reorder_handle(object, options={})
     data = {
       :reorder_url => options[:url] || url_for(object),
@@ -1129,9 +1100,6 @@ module ApplicationHelper
   #   Issues:
   #     #52 -> Link to issue #52
   #     ##52 -> Link to issue #52, including the issue's subject
-  #   Changesets:
-  #     r52 -> Link to revision 52
-  #     commit:a85130f -> Link to scmid starting with a85130f
   #   Documents:
   #     document#17 -> Link to document with id 17
   #     document:Greetings -> Link to the document with title "Greetings"
@@ -1142,12 +1110,6 @@ module ApplicationHelper
   #     version:"1.0 beta 2" -> Link to version named "1.0 beta 2"
   #   Attachments:
   #     attachment:file.zip -> Link to the attachment of the current object named file.zip
-  #   Source files:
-  #     source:some/file -> Link to the file located at /some/file in the project's repository
-  #     source:some/file@52 -> Link to the file's revision 52
-  #     source:some/file#L120 -> Link to line 120 of the file
-  #     source:some/file@52#L120 -> Link to line 120 of the file's revision 52
-  #     export:some/file -> Force the download of the file
   #   Forums:
   #     forum#1 -> Link to forum with id 1
   #     forum:Support -> Link to forum named "Support"
@@ -1195,28 +1157,8 @@ module ApplicationHelper
           project = Project.visible.find_by_identifier(project_identifier)
         end
         if esc.nil?
-          if prefix.nil? && sep == 'r'
-            if project
-              repository = nil
-              if repo_identifier
-                repository = project.repositories.detect {|repo| repo.identifier == repo_identifier}
-              else
-                repository = project.repository
-              end
-              # project.changesets.visible raises an SQL error because of a double join on repositories
-              if repository &&
-                   (changeset = Changeset.visible.
-                                    find_by_repository_id_and_revision(repository.id, identifier))
-                link = link_to(h("#{project_prefix}#{repo_prefix}r#{identifier}"),
-                               {:only_path => only_path, :controller => 'repositories',
-                                :action => 'revision', :id => project,
-                                :repository_id => repository.identifier_param,
-                                :rev => changeset.revision},
-                               :class => 'changeset',
-                               :title => truncate_single_line_raw(changeset.comments, 100))
-              end
-            end
-          elsif sep == '#' || sep == '##'
+          case sep
+          when '#', '##'
             oid = identifier.to_i
             case prefix
             when nil
@@ -1271,7 +1213,7 @@ module ApplicationHelper
               u = User.visible.find_by(:id => oid, :type => 'User')
               link = link_to_user(u, :only_path => only_path) if u
             end
-          elsif sep == ':'
+          when ':'
             name = remove_double_quotes(identifier)
             case prefix
             when 'document'
@@ -1294,52 +1236,6 @@ module ApplicationHelper
               if project && news = project.news.visible.find_by_title(name)
                 link = link_to(news.title, news_url(news, :only_path => only_path), :class => 'news')
               end
-            when 'commit', 'source', 'export'
-              if project
-                repository = nil
-                if name =~ %r{^(([a-z0-9\-_]+)\|)(.+)$}
-                  repo_prefix, repo_identifier, name = $1, $2, $3
-                  repository = project.repositories.detect {|repo| repo.identifier == repo_identifier}
-                else
-                  repository = project.repository
-                end
-                if prefix == 'commit'
-                  if repository &&
-                       (changeset =
-                          Changeset.visible.
-                            where(
-                              "repository_id = ? AND scmid LIKE ?",
-                              repository.id, "#{name}%"
-                            ).first)
-                    link =
-                      link_to(
-                        h("#{project_prefix}#{repo_prefix}#{name}"),
-                        {:only_path => only_path, :controller => 'repositories',
-                         :action => 'revision', :id => project,
-                         :repository_id => repository.identifier_param,
-                        :rev => changeset.identifier},
-                        :class => 'changeset',
-                        :title => truncate_single_line_raw(changeset.comments, 100)
-                      )
-                  end
-                else
-                  if repository && User.current.allowed_to?(:browse_repository, project)
-                    name =~ %r{^[/\\]*(.*?)(@([^/\\@]+?))?(#(L\d+))?$}
-                    path, rev, anchor = $1, $3, $5
-                    link =
-                      link_to(
-                        h("#{project_prefix}#{prefix}:#{repo_prefix}#{name}"),
-                        {:only_path => only_path, :controller => 'repositories',
-                         :action => (prefix == 'export' ? 'raw' : 'entry'),
-                         :id => project, :repository_id => repository.identifier_param,
-                         :path => to_path_param(path),
-                         :rev => rev,
-                         :anchor => anchor},
-                        :class => (prefix == 'export' ? 'source download' : 'source'))
-                  end
-                end
-                repo_prefix = nil
-              end
             when 'attachment'
               attachments = options[:attachments] || []
               if obj.is_a?(Journal)
@@ -1358,7 +1254,7 @@ module ApplicationHelper
               u = User.visible.find_by_login(name.downcase)
               link = link_to_user(u, :only_path => only_path) if u
             end
-          elsif sep == "@"
+          when "@"
             name = remove_double_quotes(identifier)
             @users_by_login ||= {}
             u = @users_by_login.fetch(name.downcase) { |k| @users_by_login[k] = User.visible.find_by_login(k) }

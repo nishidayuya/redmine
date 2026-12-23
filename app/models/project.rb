@@ -50,9 +50,6 @@ class Project < ApplicationRecord
   has_many :news, lambda {includes(:author)}, :dependent => :destroy
   has_many :issue_categories, lambda {order(:name)}, :dependent => :delete_all
   has_many :boards, lambda {order(:position)}, :inverse_of => :project, :dependent => :destroy
-  has_one :repository, lambda {where(:is_default => true)}
-  has_many :repositories, :dependent => :destroy
-  has_many :changesets, :through => :repository
   has_one :wiki, :dependent => :destroy
   # Custom field for the project issues
   has_and_belongs_to_many :issue_custom_fields,

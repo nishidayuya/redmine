@@ -2923,27 +2923,6 @@ class IssuesControllerTest < Redmine::ControllerTest
     end
   end
 
-  def test_show_should_display_visible_changesets_from_other_projects
-    project = Project.find(2)
-    issue = project.issues.first
-    issue.changeset_ids = [102]
-    issue.save!
-    # changesets from other projects should be displayed even if repository
-    # is disabled on issue's project
-    project.disable_module! :repository
-    @request.session[:user_id] = 2
-    get(
-      :issue_tab,
-      :params => {
-        :id => issue.id,
-        :name => 'changesets'
-      },
-      :xhr => true
-    )
-    assert_select 'a[href=?]', '/projects/ecookbook/repository/10/revisions/3'
-    assert_select 'div.changeset p', :text => /eCookbook - /
-  end
-
   def test_show_should_display_watchers
     @request.session[:user_id] = 2
     issue = Issue.find(1)
@@ -3358,26 +3337,6 @@ class IssuesControllerTest < Redmine::ControllerTest
     assert @response.body.starts_with?('%PDF')
   end
 
-  def test_show_export_to_pdf_with_changesets
-    [[100], [100, 101], [100, 101, 102]].each do |cs|
-      issue1 = Issue.find(3)
-      issue1.changesets = Changeset.find(cs)
-      issue1.save!
-      issue = Issue.find(3)
-      assert_equal issue.changesets.count, cs.size
-      get(
-        :show,
-        :params => {
-          :id => 3,
-          :format => 'pdf'
-        }
-      )
-      assert_response :success
-      assert_equal 'application/pdf', @response.media_type
-      assert @response.body.starts_with?('%PDF')
-    end
-  end
-
   def test_show_invalid_should_respond_with_404
     get(:show, :params => {:id => 999})
     assert_response :not_found
@@ -3452,37 +3411,6 @@ class IssuesControllerTest < Redmine::ControllerTest
       assert_select 'div.tabs a[id=?]', 'tab-history', :text => 'History'
       assert_select 'div.tabs a[id=?]', 'tab-notes', :text => 'Notes'
       assert_select 'div.tabs a[id=?]', 'tab-properties', :text => 'Property changes'
-    end
-  end
-
-  def test_show_display_changesets_tab_for_issue_with_changesets
-    project = Project.find(2)
-    issue = Issue.find(9)
-    issue.changeset_ids = [102]
-    issue.save!
-
-    @request.session[:user_id] = 2
-    get :show, :params => {:id => issue.id}
-
-    assert_select '#history' do
-      assert_select 'div.tabs ul a', 1
-      assert_select 'div.tabs a[id=?]', 'tab-changesets', :text => 'Associated revisions'
-    end
-  end
-
-  def test_show_render_changeset_comments_in_original_context
-    issue = Issue.find(9)
-    issue.changeset_ids = [110]
-    issue.save!
-
-    @request.session[:user_id] = 2
-    get :issue_tab, params: {id: issue.id, name: 'changesets', format: 'js'}, xhr: true
-
-    assert_select 'div#changeset-110' do
-      # assert_select 'div.tabs a[id=?]', 'tab-changesets', text: 'unicorns'
-      assert_select 'div.changeset-comments' do
-        assert_select 'a[href=?]', '/projects/ecookbook/wiki/Wiki', text: 'wiki'
-      end
     end
   end
 

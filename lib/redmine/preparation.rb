@@ -25,13 +25,6 @@ module Redmine
       ApplicationRecord.include Redmine::Acts::Webhookable
       ApplicationRecord.include Redmine::I18n
 
-      Scm::Base.add "Subversion"
-      Scm::Base.add "Mercurial"
-      Scm::Base.add "Cvs"
-      Scm::Base.add "Bazaar"
-      Scm::Base.add "Git"
-      Scm::Base.add "Filesystem"
-
       # Permissions
       AccessControl.map do |map|
         map.permission :view_project, {:projects => [:show, :bookmark], :activities => [:index]}, :public => true, :read => true
@@ -136,14 +129,6 @@ module Redmine
           map.permission :delete_wiki_page_watchers, {:watchers => :destroy}
           map.permission :protect_wiki_pages, {:wiki => :protect}, :require => :member
           map.permission :manage_wiki, {:wikis => :destroy, :wiki => :rename}, :require => :member
-        end
-
-        map.project_module :repository do |map|
-          map.permission :view_changesets, {:repositories => [:show, :revisions, :revision]}, :read => true
-          map.permission :browse_repository, {:repositories => [:show, :browse, :entry, :raw, :annotate, :changes, :diff, :stats, :graph]}, :read => true
-          map.permission :commit_access, {}
-          map.permission :manage_related_issues, {:repositories => [:add_related_issue, :remove_related_issue]}
-          map.permission :manage_repository, {:projects => :settings, :repositories => [:new, :create, :edit, :update, :committers, :destroy, :fetch_changesets]}, :require => :member
         end
 
         map.project_module :boards do |map|
@@ -392,21 +377,12 @@ module Redmine
                   :if => Proc.new {|p| p.boards.any?}, :caption => :label_board_plural
         menu.push :files, {:controller => 'files', :action => 'index'},
                   :caption => :label_file_plural, :param => :project_id
-        menu.push :repository,
-                  {:controller => 'repositories', :action => 'show',
-                   :repository_id => nil, :path => nil, :rev => nil},
-                  :if => Proc.new { |p|
-                    repository_types = p.repositories.pluck(:type)
-                    enabled_types = Setting.enabled_scm.map { |name| "Repository::#{name}" }
-                    repository_types.intersect?(enabled_types)
-                  }
         menu.push :settings, {:controller => 'projects', :action => 'settings'},
                   :last => true
       end
 
       Activity.map do |activity|
         activity.register :issues, :class_name => %w(Issue Journal)
-        activity.register :changesets
         activity.register :news
         activity.register :documents, :class_name => %w(Document Attachment)
         activity.register :files, :class_name => 'Attachment'
@@ -419,7 +395,6 @@ module Redmine
         search.register :issues
         search.register :news
         search.register :documents
-        search.register :changesets
         search.register :wiki_pages
         search.register :messages
         search.register :projects

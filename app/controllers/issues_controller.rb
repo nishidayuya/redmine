@@ -39,7 +39,6 @@ class IssuesController < ApplicationController
   helper :attachments
   helper :queries
   include QueriesHelper
-  helper :repositories
   helper :timelog
 
   def index
@@ -132,16 +131,10 @@ class IssuesController < ApplicationController
           @time_entries = []
         end
         @relation = IssueRelation.new
-        @has_changesets = @issue.changesets.visible.preload(:repository, :user).exists?
         retrieve_previous_and_next_issue_ids
         render :template => 'issues/show'
       end
-      format.api do
-        if include_in_api_response?('changesets')
-          @changesets = @issue.changesets.visible.preload(:repository, :user).to_a
-          @changesets.reverse! if User.current.wants_comments_in_reverse_order?
-        end
-      end
+      format.api
       format.atom do
         render :template => 'journals/index', :layout => false,
         :content_type => 'application/atom+xml'
@@ -263,10 +256,6 @@ class IssuesController < ApplicationController
     when 'time_entries'
       @time_entries = @issue.time_entries.visible.preload(:activity, :user).to_a
       render :partial => 'issues/tabs/time_entries', :locals => {:time_entries => @time_entries}
-    when 'changesets'
-      @changesets = @issue.changesets.visible.preload(:repository, :user).to_a
-      @changesets.reverse! if User.current.wants_comments_in_reverse_order?
-      render :partial => 'issues/tabs/changesets', :locals => {:changesets => @changesets, :project => @project}
     end
   end
 

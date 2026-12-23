@@ -746,18 +746,6 @@ module IssuesHelper
             "'#{issue_path(@issue, :tab => 'time_entries')}')"
         }
     end
-    if @has_changesets
-      tabs <<
-        {
-          :name => 'changesets',
-          :label => :label_associated_revisions,
-          :remote => true,
-          :onclick =>
-            "getRemoteTab('changesets', " \
-            "'#{tab_issue_path(@issue, :name => 'changesets')}', " \
-            "'#{issue_path(@issue, :tab => 'changesets')}')"
-        }
-    end
     tabs
   end
 

@@ -72,43 +72,6 @@ class MenuManagerTest < Redmine::IntegrationTest
     end
   end
 
-  def test_project_menu_should_display_repository_tab_when_enabled_repository
-    skip "Subversion is unavailable" unless Repository::Subversion.scm_available
-
-    project = Project.find('ecookbook')
-    repos = project.repositories
-    assert_equal true, repos.exists?
-
-    log_user('jsmith', 'jsmith')
-
-    assert_equal true, repos.exists?(:is_default => true)
-    get '/projects/ecookbook'
-    assert_select '#main-menu' do
-      assert_select 'a.repository', :count => 1
-    end
-
-    with_settings :enabled_scm => ['Filesystem'] do
-      get '/projects/ecookbook'
-      assert_select '#main-menu' do
-        assert_select 'a.repository', :count => 0
-      end
-    end
-
-    repos.update_all(:is_default => false)
-    assert_equal false, repos.exists?(:is_default => true)
-    get '/projects/ecookbook'
-    assert_select '#main-menu' do
-      assert_select 'a.repository', :count => 1
-    end
-
-    repos.delete_all
-    assert_equal false, repos.exists?
-    get '/projects/ecookbook'
-    assert_select '#main-menu' do
-      assert_select 'a.repository', :count => 0
-    end
-  end
-
   def test_main_menu_should_select_projects_tab_on_project_list
     get '/projects'
     assert_select '#main-menu' do

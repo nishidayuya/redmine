@@ -290,29 +290,6 @@ class ApplicationHelperTest < Redmine::HelperTest
         :class => Issue.find(3).css_classes,
         :title => 'Status: New'
       )
-    revision_link =
-      link_to(
-        'r1',
-        {:controller => 'repositories', :action => 'revision',
-         :id => 'ecookbook', :repository_id => 10, :rev => 1},
-        :class => 'changeset',
-        :title => 'My very first commit do not escaping #<>&'
-      )
-    revision_link2 =
-      link_to(
-        'r2',
-        {:controller => 'repositories', :action => 'revision',
-         :id => 'ecookbook', :repository_id => 10, :rev => 2},
-        :class => 'changeset',
-        :title => 'This commit fixes #1, #2 and references #1 & #3'
-      )
-    changeset_link2 =
-      link_to(
-        '691322a8eb01e11fd7',
-        {:controller => 'repositories', :action => 'revision',
-         :id => 'ecookbook', :repository_id => 10, :rev => 1},
-        :class => 'changeset', :title => 'My very first commit do not escaping #<>&'
-      )
     document_link =
       link_to(
         'Test document',
@@ -331,18 +308,6 @@ class ApplicationHelperTest < Redmine::HelperTest
 
     project_url = {:controller => 'projects', :action => 'show', :id => 'subproject1'}
 
-    source_url = '/projects/ecookbook/repository/10/entry/some/file'
-    source_url_with_rev = '/projects/ecookbook/repository/10/revisions/52/entry/some/file'
-    source_url_with_ext = '/projects/ecookbook/repository/10/entry/some/file.ext'
-    source_url_with_rev_and_ext = '/projects/ecookbook/repository/10/revisions/52/entry/some/file.ext'
-    source_url_with_branch = '/projects/ecookbook/repository/10/revisions/branch/entry/some/file'
-
-    export_url = '/projects/ecookbook/repository/10/raw/some/file'
-    export_url_with_rev = '/projects/ecookbook/repository/10/revisions/52/raw/some/file'
-    export_url_with_ext = '/projects/ecookbook/repository/10/raw/some/file.ext'
-    export_url_with_rev_and_ext = '/projects/ecookbook/repository/10/revisions/52/raw/some/file.ext'
-    export_url_with_branch = '/projects/ecookbook/repository/10/revisions/branch/raw/some/file'
-
     to_test = {
       # tickets
       '#3, [#3], (#3) and #3.'      => "#{issue_link}, [#{issue_link}], (#{issue_link}) and #{issue_link}.",
@@ -356,12 +321,6 @@ class ApplicationHelperTest < Redmine::HelperTest
       '##3-14'                      => ext_note_link,
       '##3#note-14'                 => ext_note_link2,
       '##03'                        => '##03',
-      # changesets
-      'r1'                          => revision_link,
-      'r1.'                         => "#{revision_link}.",
-      'r1, r2'                      => "#{revision_link}, #{revision_link2}",
-      'r1,r2'                       => "#{revision_link},#{revision_link2}",
-      'commit:691322a8eb01e11fd7'   => changeset_link2,
       # documents
       'document#1'                  => document_link,
       'document:"Test document"'    => document_link,
@@ -369,30 +328,6 @@ class ApplicationHelperTest < Redmine::HelperTest
       'version#2'                   => version_link,
       'version:1.0'                 => version_link,
       'version:"1.0"'               => version_link,
-      # source
-      'source:some/file'            => link_to('source:some/file', source_url, :class => 'source'),
-      'source:/some/file'           => link_to('source:/some/file', source_url, :class => 'source'),
-      'source:/some/file.'          => link_to('source:/some/file', source_url, :class => 'source') + ".",
-      'source:/some/file.ext.'      => link_to('source:/some/file.ext', source_url_with_ext, :class => 'source') + ".",
-      'source:/some/file. '         => link_to('source:/some/file', source_url, :class => 'source') + ".",
-      'source:/some/file.ext. '     => link_to('source:/some/file.ext', source_url_with_ext, :class => 'source') + ".",
-      'source:/some/file, '         => link_to('source:/some/file', source_url, :class => 'source') + ",",
-      'source:/some/file@52'        => link_to('source:/some/file@52', source_url_with_rev, :class => 'source'),
-      'source:/some/file@branch'    => link_to('source:/some/file@branch', source_url_with_branch, :class => 'source'),
-      'source:/some/file.ext@52'    => link_to('source:/some/file.ext@52', source_url_with_rev_and_ext, :class => 'source'),
-      'source:/some/file#L110'      => link_to('source:/some/file#L110', source_url + "#L110", :class => 'source'),
-      'source:/some/file.ext#L110'  =>
-        link_to('source:/some/file.ext#L110', source_url_with_ext + "#L110", :class => 'source'),
-      'source:/some/file@52#L110'   =>
-        link_to('source:/some/file@52#L110', source_url_with_rev + "#L110", :class => 'source'),
-      # export
-      'export:/some/file'           => link_to('export:/some/file', export_url, :class => 'source download'),
-      'export:/some/file.ext'       => link_to('export:/some/file.ext', export_url_with_ext, :class => 'source download'),
-      'export:/some/file@52'        => link_to('export:/some/file@52', export_url_with_rev, :class => 'source download'),
-      'export:/some/file.ext@52'    =>
-        link_to('export:/some/file.ext@52', export_url_with_rev_and_ext, :class => 'source download'),
-      'export:/some/file@branch'    =>
-        link_to('export:/some/file@branch', export_url_with_branch, :class => 'source download'),
       # forum
       'forum#2'                     => link_to('Discussion', board_url, :class => 'board'),
       'forum:Discussion'            => link_to('Discussion', board_url, :class => 'board'),
@@ -483,17 +418,6 @@ class ApplicationHelperTest < Redmine::HelperTest
     end
   end
 
-  def test_should_not_parse_redmine_links_inside_link
-    raw = "r1 should not be parsed in http://example.com/url-r1/"
-    html = '<a class="external" href="http://example.com/url-r1/">http://example.com/url-r1/</a>'
-    with_settings :text_formatting => 'textile' do
-      assert_match(
-        %r{<p><a class="changeset".*>r1</a> should not be parsed in #{html}</p>},
-        textilizable(raw, :project => Project.find(1))
-      )
-    end
-  end
-
   def test_redmine_links_with_a_different_project_before_current_project
     vp1 = Version.generate!(:project_id => 1, :name => '1.4.4')
     vp3 = Version.generate!(:project_id => 3, :name => '1.4.4')
@@ -526,15 +450,6 @@ class ApplicationHelperTest < Redmine::HelperTest
   end
 
   def test_cross_project_redmine_links
-    source_link = link_to('ecookbook:source:/some/file',
-                          {:controller => 'repositories', :action => 'entry',
-                           :id => 'ecookbook', :repository_id => 10, :path => ['some', 'file']},
-                          :class => 'source')
-    changeset_link = link_to('ecookbook:r2',
-                             {:controller => 'repositories', :action => 'revision',
-                              :id => 'ecookbook', :repository_id => 10, :rev => 2},
-                             :class => 'changeset',
-                             :title => 'This commit fixes #1, #2 and references #1 & #3')
     to_test = {
       # documents
       'document:"Test document"'              => 'document:"Test document"',
@@ -546,14 +461,6 @@ class ApplicationHelperTest < Redmine::HelperTest
       'ecookbook:version:"1.0"'               =>
           link_to("1.0", "/versions/2", :class => "version"),
       'invalid:version:"1.0"'                 => 'invalid:version:"1.0"',
-      # changeset
-      'r2'                                    => 'r2',
-      'ecookbook:r2'                          => changeset_link,
-      'invalid:r2'                            => 'invalid:r2',
-      # source
-      'source:/some/file'                     => 'source:/some/file',
-      'ecookbook:source:/some/file'           => source_link,
-      'invalid:source:/some/file'             => 'invalid:source:/some/file',
     }
     @project = Project.find(3)
     with_settings :text_formatting => 'textile' do
@@ -608,205 +515,7 @@ class ApplicationHelperTest < Redmine::HelperTest
     assert_equal result, str
   end
 
-  def test_multiple_repositories_redmine_links
-    skip "Subversion or Mercurial is unavailable" unless Repository::Subversion.scm_available && Repository::Mercurial.scm_available
-
-    svn = Repository::Subversion.create!(:project_id => 1, :identifier => 'svn_repo-1', :url => 'file:///foo/hg')
-    Changeset.create!(:repository => svn, :committed_on => Time.now, :revision => '123')
-    hg = Repository::Mercurial.create!(:project_id => 1, :identifier => 'hg1', :url => '/foo/hg')
-    Changeset.create!(:repository => hg, :committed_on => Time.now, :revision => '123', :scmid => 'abcd')
-
-    changeset_link =
-      link_to(
-        'r2',
-        {:controller => 'repositories', :action => 'revision',
-         :id => 'ecookbook', :repository_id => 10, :rev => 2},
-        :class => 'changeset',
-        :title => 'This commit fixes #1, #2 and references #1 & #3'
-      )
-    svn_changeset_link =
-      link_to(
-        'svn_repo-1|r123',
-        {:controller => 'repositories', :action => 'revision',
-         :id => 'ecookbook', :repository_id => 'svn_repo-1', :rev => 123},
-        :class => 'changeset', :title => ''
-      )
-    hg_changeset_link =
-      link_to(
-        'hg1|abcd',
-        {:controller => 'repositories', :action => 'revision',
-         :id => 'ecookbook', :repository_id => 'hg1', :rev => 'abcd'},
-        :class => 'changeset', :title => ''
-      )
-    source_link = link_to('source:some/file',
-                          {:controller => 'repositories', :action => 'entry',
-                           :id => 'ecookbook', :repository_id => 10,
-                           :path => ['some', 'file']},
-                          :class => 'source')
-    hg_source_link = link_to('source:hg1|some/file',
-                             {:controller => 'repositories', :action => 'entry',
-                              :id => 'ecookbook', :repository_id => 'hg1',
-                              :path => ['some', 'file']},
-                             :class => 'source')
-
-    to_test = {
-      'r2'                          => changeset_link,
-      'svn_repo-1|r123'             => svn_changeset_link,
-      'invalid|r123'                => 'invalid|r123',
-      'commit:hg1|abcd'             => hg_changeset_link,
-      'commit:invalid|abcd'         => 'commit:invalid|abcd',
-      # source
-      'source:some/file'            => source_link,
-      'source:hg1|some/file'        => hg_source_link,
-      'source:invalid|some/file'    => 'source:invalid|some/file',
-    }
-
-    @project = Project.find(1)
-    with_settings :text_formatting => 'textile' do
-      to_test.each {|text, result| assert_equal "<p>#{result}</p>", textilizable(text), "#{text} failed"}
-    end
-  end
-
-  def test_cross_project_multiple_repositories_redmine_links
-    skip "Subversion or Mercurial is unavailable" unless Repository::Subversion.scm_available && Repository::Mercurial.scm_available
-
-    svn = Repository::Subversion.create!(:project_id => 1, :identifier => 'svn1', :url => 'file:///foo/hg')
-    Changeset.create!(:repository => svn, :committed_on => Time.now, :revision => '123')
-    hg = Repository::Mercurial.create!(:project_id => 1, :identifier => 'hg1', :url => '/foo/hg')
-    Changeset.create!(:repository => hg, :committed_on => Time.now, :revision => '123', :scmid => 'abcd')
-
-    changeset_link =
-      link_to(
-        'ecookbook:r2',
-        {:controller => 'repositories', :action => 'revision',
-         :id => 'ecookbook', :repository_id => 10, :rev => 2},
-        :class => 'changeset',
-        :title => 'This commit fixes #1, #2 and references #1 & #3'
-      )
-    svn_changeset_link =
-      link_to(
-        'ecookbook:svn1|r123',
-        {:controller => 'repositories', :action => 'revision',
-         :id => 'ecookbook', :repository_id => 'svn1', :rev => 123},
-        :class => 'changeset', :title => ''
-      )
-    hg_changeset_link =
-      link_to(
-        'ecookbook:hg1|abcd',
-        {:controller => 'repositories', :action => 'revision',
-         :id => 'ecookbook', :repository_id => 'hg1', :rev => 'abcd'},
-        :class => 'changeset', :title => ''
-      )
-    source_link =
-      link_to(
-        'ecookbook:source:some/file',
-        {:controller => 'repositories', :action => 'entry',
-         :id => 'ecookbook', :repository_id => 10,
-         :path => ['some', 'file']},
-        :class => 'source'
-      )
-    hg_source_link = link_to('ecookbook:source:hg1|some/file',
-                             {:controller => 'repositories', :action => 'entry',
-                              :id => 'ecookbook', :repository_id => 'hg1',
-                              :path => ['some', 'file']}, :class => 'source')
-    to_test = {
-      'ecookbook:r2'                           => changeset_link,
-      'ecookbook:svn1|r123'                    => svn_changeset_link,
-      'ecookbook:invalid|r123'                 => 'ecookbook:invalid|r123',
-      'ecookbook:commit:hg1|abcd'              => hg_changeset_link,
-      'ecookbook:commit:invalid|abcd'          => 'ecookbook:commit:invalid|abcd',
-      'invalid:commit:invalid|abcd'            => 'invalid:commit:invalid|abcd',
-      # source
-      'ecookbook:source:some/file'             => source_link,
-      'ecookbook:source:hg1|some/file'         => hg_source_link,
-      'ecookbook:source:invalid|some/file'     => 'ecookbook:source:invalid|some/file',
-      'invalid:source:invalid|some/file'       => 'invalid:source:invalid|some/file',
-    }
-    @project = Project.find(3)
-    with_settings :text_formatting => 'textile' do
-      to_test.each {|text, result| assert_equal "<p>#{result}</p>", textilizable(text), "#{text} failed"}
-    end
-  end
-
-  def test_redmine_links_git_commit
-    skip "Git is unavailable" unless Repository::Git.scm_available
-
-    @project = Project.find(3)
-    r = Repository::Git.create!(:project => @project, :url => '/tmp/test/git')
-    c =
-      Changeset.create!(
-        :repository => r,
-        :committed_on => Time.now,
-        :revision => 'abcd',
-        :scmid => 'abcd',
-        :comments => 'test commit'
-      )
-    changeset_link =
-      link_to(
-        'abcd',
-        {
-          :controller => 'repositories',
-          :action     => 'revision',
-          :id         => 'subproject1',
-          :repository_id => r.id,
-          :rev        => 'abcd',
-        },
-        :class => 'changeset', :title => 'test commit'
-      )
-    to_test = {
-      'commit:abcd' => changeset_link,
-    }
-    with_settings :text_formatting => 'textile' do
-      to_test.each {|text, result| assert_equal "<p>#{result}</p>", textilizable(text)}
-    end
-  end
-
   # TODO: Bazaar commit id contains mail address, so it contains '@' and '_'.
-  def test_redmine_links_mercurial_commit
-    skip "Mercurial is unavailable" unless Repository::Mercurial.scm_available
-
-    @project = Project.find(3)
-    r = Repository::Mercurial.create!(:project => @project, :url => '/tmp/test')
-    c =
-      Changeset.create!(
-        :repository => r,
-        :committed_on => Time.now,
-        :revision => '123',
-        :scmid => 'abcd',
-        :comments => 'test commit'
-      )
-    changeset_link_rev =
-      link_to(
-        'r123',
-        {
-          :controller => 'repositories',
-          :action     => 'revision',
-          :id         => 'subproject1',
-          :repository_id => r.id,
-          :rev        => '123',
-        },
-        :class => 'changeset', :title => 'test commit'
-      )
-    changeset_link_commit =
-      link_to(
-        'abcd',
-        {
-          :controller => 'repositories',
-          :action     => 'revision',
-          :id         => 'subproject1',
-          :repository_id => r.id,
-          :rev        => 'abcd',
-        },
-        :class => 'changeset', :title => 'test commit'
-      )
-    to_test = {
-      'r123' => changeset_link_rev,
-      'commit:abcd' => changeset_link_commit,
-    }
-    with_settings :text_formatting => 'textile' do
-      to_test.each {|text, result| assert_equal "<p>#{result}</p>", textilizable(text)}
-    end
-  end
 
   def test_attachment_links
     text = 'attachment:error281.txt'
@@ -1318,13 +1027,6 @@ class ApplicationHelperTest < Redmine::HelperTest
 
   def test_syntax_highlight_should_normalize_line_endings
     assert_equal "line 1\nline 2\n", syntax_highlight("test.txt", "line 1\rline 2\r\n")
-  end
-
-  def test_to_path_param
-    assert_equal 'test1/test2', to_path_param('test1/test2')
-    assert_equal 'test1/test2', to_path_param('/test1/test2/')
-    assert_equal 'test1/test2', to_path_param('//test1/test2/')
-    assert_nil to_path_param('/')
   end
 
   def test_wiki_links_in_tables

@@ -51,7 +51,6 @@ class Principal < ApplicationRecord
                           :association_foreign_key => 'group_id',
                           :after_add    => Proc.new {|user, group| group.user_added(user)},
                           :after_remove => Proc.new {|user, group| group.user_removed(user)}
-  has_many :changesets, :foreign_key => 'user_id', :dependent => :nullify
   has_one :preference, :foreign_key => 'user_id', :dependent => :destroy, :class_name => 'UserPreference'
   has_one :atom_token, lambda {where "#{table.name}.action='feeds'"}, :class_name => 'Token', :foreign_key => 'user_id'
   has_one :api_token, lambda {where "#{table.name}.action='api'"}, :class_name => 'Token', :foreign_key => 'user_id'

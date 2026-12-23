@@ -20,7 +20,6 @@
 require "digest/sha1"
 
 class User < Principal
-  include Redmine::Ciphering
   include Redmine::SafeAttributes
 
   # Different ways of displaying/sorting users
@@ -352,18 +351,6 @@ class User < Principal
     self
   end
 
-  def twofa_active?
-    twofa_scheme.present?
-  end
-
-  def must_activate_twofa?
-    return false if twofa_active?
-
-    return true if Setting.twofa_required?
-    return true if Setting.twofa_required_for_administrators? && admin?
-    return true if Setting.twofa_optional? && groups.any?(&:twofa_required?)
-  end
-
   def pref
     self.preference ||= UserPreference.new(:user => self)
   end
@@ -490,14 +477,6 @@ class User < Principal
   # Deletes all tokens that could be used to log in
   def delete_login_tokens
     Token.where(:user_id => id, :action => ['recovery', 'autologin', 'session']).delete_all
-  end
-
-  def twofa_totp_key
-    read_ciphered_attribute(:twofa_totp_key)
-  end
-
-  def twofa_totp_key=(key)
-    write_ciphered_attribute(:twofa_totp_key, key)
   end
 
   # Returns true if token is a valid session token for the user whose id is user_id
@@ -1043,7 +1022,7 @@ class User < Principal
   # This helps to keep the account secure in case the associated email account
   # was compromised.
   def destroy_tokens
-    if saved_change_to_hashed_password? || (saved_change_to_status? && !active?) || (saved_change_to_twofa_scheme? && twofa_scheme.present?)
+    if saved_change_to_hashed_password? || (saved_change_to_status? && !active?)
       delete_login_tokens
     end
   end

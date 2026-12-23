@@ -259,12 +259,6 @@ class Setting < ApplicationRecord
     s
   end
 
-  def self.twofa_from_params(params)
-    # unpair all current 2FA pairings when switching off 2FA
-    Redmine::Twofa.unpair_all! if params == '0' && self.twofa?
-    params
-  end
-
   def self.favicon_from_params(file)
     data = file.read
     {
@@ -286,18 +280,6 @@ class Setting < ApplicationRecord
     offset if offset >= 0
   rescue ArgumentError
     nil
-  end
-
-  def self.twofa_required?
-    twofa == '2'
-  end
-
-  def self.twofa_optional?
-    %w[1 3].include? twofa
-  end
-
-  def self.twofa_required_for_administrators?
-    twofa == '3'
   end
 
   # Helper that returns an array based on per_page_options setting

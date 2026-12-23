@@ -34,10 +34,6 @@ gem 'ostruct'
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
 gem 'tzinfo-data', platforms: [:mingw, :x64_mingw, :mswin]
 
-# TOTP-based 2-factor authentication
-gem 'rotp', '>= 5.0.0'
-gem 'rqrcode'
-
 # HTML sanitization
 gem "sanitize", "~> 7.0"
 

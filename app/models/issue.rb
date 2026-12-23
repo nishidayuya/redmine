@@ -59,8 +59,6 @@ class Issue < ApplicationRecord
                             :author_key => :author_id
 
   acts_as_mentionable :attributes => ['description']
-  acts_as_webhookable
-  include Issue::Webhookable
   include Issue::AutoWatchable
 
   DONE_RATIO_OPTIONS = %w(issue_field issue_status)
@@ -2000,8 +1998,6 @@ class Issue < ApplicationRecord
     if current_journal && !attachment.new_record?
       current_journal.journalize_attachment(attachment, :removed)
       current_journal.save
-      # Attachment removal via AJAX saves only the journal, so the usual issue update callback does not fire.
-      Webhook.trigger(event_name('updated'), self) unless saved_changes?
     end
   end
 

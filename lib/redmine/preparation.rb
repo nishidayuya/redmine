@@ -22,7 +22,6 @@ module Redmine
     def self.prepare
       ApplicationRecord.include Redmine::Acts::Positioned
       ApplicationRecord.include Redmine::Acts::Mentionable
-      ApplicationRecord.include Redmine::Acts::Webhookable
       ApplicationRecord.include Redmine::I18n
 
       # Permissions
@@ -42,9 +41,6 @@ module Redmine
         # Queries
         map.permission :manage_public_queries, {:queries => [:new, :create, :edit, :update, :destroy]}, :require => :member
         map.permission :save_queries, {:queries => [:new, :create, :edit, :update, :destroy]}, :require => :loggedin
-
-        # Webhooks
-        map.permission :use_webhooks, {}, :require => :member
 
         map.project_module :issue_tracking do |map|
           # Issues
@@ -221,10 +217,6 @@ module Redmine
         menu.push :settings, {:controller => 'settings'},
                   :icon => 'settings',
                   :html => {:class => 'icon icon-settings'}
-        menu.push :webhooks, {:controller => 'admin', :action => 'webhooks'},
-                  :caption => :label_webhook_plural,
-                  :icon => 'webhook',
-                  :html => {:class => 'icon icon-webhook'}
         menu.push :plugins, {:controller => 'admin', :action => 'plugins'},
                   :last => true,
                   :icon => 'plugins',

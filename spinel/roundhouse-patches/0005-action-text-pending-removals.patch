@@ -1,0 +1,32 @@
+From e831b6021627929bf9aa4dd2185081d19f725ca6 Mon Sep 17 00:00:00 2001
+From: "Yuya.Nishida." <yuya@j96.org>
+Date: Fri, 25 Dec 2026 07:36:25 +0900
+Subject: [PATCH] Leave ActionText::Fragment's pending removals to inference
+
+The signature declares @pending_removals Array[Array[Integer]], and
+spinel refuses the seed for a program the size of Redmine: a row of
+another kind meets it in the element join (--rbs seed contradicted ... the
+program gives it rows of another kind), and the build stops after the
+whole analysis.
+
+The declaration is dropped, so spinel infers the slot from the rows the
+code writes.
+---
+ runtime/ruby/action_text.rbs | 1 -
+ 1 file changed, 1 deletion(-)
+
+diff --git a/runtime/ruby/action_text.rbs b/runtime/ruby/action_text.rbs
+index 2ec7cd9bc..994580b17 100644
+--- a/runtime/ruby/action_text.rbs
++++ b/runtime/ruby/action_text.rbs
+@@ -113,7 +113,6 @@ module ActionText
+     end
+ 
+     @changes: Array[Change]
+-    @pending_removals: Array[Array[Integer]]
+     @last_pending_start: Integer?
+     @last_pending_finish: Integer?
+     @plain_text: String?
+-- 
+2.51.1
+

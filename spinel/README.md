@@ -20,6 +20,9 @@ They are applied in the order of their names:
    (`User.find`, `User.active`) as the subclass.
 4. `0004-op-assign-or-attribute.patch`: types `recv.attr ||= value` as the
    attribute or the value.
+5. `0005-action-text-pending-removals.patch`: drops the signature of
+   `ActionText::Fragment`'s `@pending_removals` from the runtime, which Spinel
+   refuses as contradicted by the rows the program gives it.
 
 They are not part of the Dev Container image, which installs roundhouse as it
 is. To use the patched roundhouse, put `spinel/bin` at the head of `PATH`:

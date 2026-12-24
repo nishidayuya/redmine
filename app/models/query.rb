@@ -748,9 +748,8 @@ class Query < ApplicationRecord
 
   # Removes an available filter
   def delete_available_filter(field)
-    if @available_filters
-      @available_filters.delete(field)
-    end
+    @available_filters&.delete(field)
+    nil
   end
 
   # Return a hash of available filters

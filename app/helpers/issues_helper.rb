@@ -210,7 +210,7 @@ module IssuesHelper
     columns_list = get_related_issues_columns_for_project(issue)
 
     manage_relations = User.current.allowed_to?(:manage_issue_relations, issue.project)
-    s = ''.html_safe
+    s = String.new.html_safe
 
     if Setting.display_related_issues_table_headers?
       headers = [l(:field_subject)]
@@ -365,7 +365,7 @@ module IssuesHelper
     values = issue.visible_custom_field_values.select {|value| value.custom_field.full_width_layout?}
     return if values.empty?
 
-    s = ''.html_safe
+    s = String.new.html_safe
     values.each_with_index do |value, i|
       attr_value_tag = custom_field_value_tag(value)
       next if attr_value_tag.blank?

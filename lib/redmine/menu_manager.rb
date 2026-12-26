@@ -158,7 +158,7 @@ module Redmine
           html << render_single_menu_node(node, caption, url, selected)
 
           # Standard children
-          standard_children_list = "".html_safe.tap do |child_html|
+          standard_children_list = String.new.html_safe.tap do |child_html|
             node.children.each do |child|
               child_html << render_menu_node(child, project) if allowed_node?(child, User.current, project)
             end
@@ -179,7 +179,7 @@ module Redmine
       def render_unattached_children_menu(node, project)
         return nil unless node.child_menus
 
-        "".html_safe.tap do |child_html|
+        String.new.html_safe.tap do |child_html|
           unattached_children = node.child_menus.call(project)
           # Tree nodes support #each so we need to do object detection
           if unattached_children.is_a? Array

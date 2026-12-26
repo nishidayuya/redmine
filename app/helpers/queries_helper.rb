@@ -71,7 +71,7 @@ module QueriesHelper
   end
 
   def query_filters_hidden_tags(query)
-    tags = ''.html_safe
+    tags = String.new.html_safe
     query.filters.each do |field, options|
       tags << hidden_field_tag("f[]", field, :id => nil)
       tags << hidden_field_tag("op[#{field}]", options[:operator], :id => nil)
@@ -83,7 +83,7 @@ module QueriesHelper
   end
 
   def query_columns_hidden_tags(query)
-    tags = ''.html_safe
+    tags = String.new.html_safe
     query.columns.each do |column|
       tags << hidden_field_tag("c[]", column.name, :id => nil)
     end
@@ -100,7 +100,7 @@ module QueriesHelper
   end
 
   def available_block_columns_tags(query)
-    tags = ''.html_safe
+    tags = String.new.html_safe
     query.available_block_columns.each do |column|
       tags <<
         content_tag(
@@ -116,7 +116,7 @@ module QueriesHelper
 
   def available_totalable_columns_tags(query, options={})
     tag_name = (options[:name] || 't') + '[]'
-    tags = ''.html_safe
+    tags = String.new.html_safe
     query.available_totalable_columns.each do |column|
       tags <<
         content_tag(
@@ -147,7 +147,7 @@ module QueriesHelper
   end
 
   def available_display_types_tags(query)
-    tags = ''.html_safe
+    tags = String.new.html_safe
     query.available_display_types.each do |t|
       tags << radio_button_tag('display_type', t, @query.display_type == t, :id => "display_type_#{t}") +
         content_tag('label', l(:"label_display_type_#{t}"), :for => "display_type_#{t}", :class => "inline")
@@ -525,7 +525,7 @@ module QueriesHelper
   def render_sidebar_queries(klass, project)
     queries = sidebar_queries(klass, project)
 
-    out = ''.html_safe
+    out = String.new.html_safe
     out << query_links(l(:label_my_queries), queries.select(&:is_private?))
     out << query_links(l(:label_query_plural), queries.reject(&:is_private?))
     out

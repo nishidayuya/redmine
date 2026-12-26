@@ -508,7 +508,7 @@ module ApplicationHelper
       projects_label = :label_result_plural
     end
     jump = params[:jump].presence || current_menu_item
-    s = (+'').html_safe
+    s = String.new.html_safe
     build_project_link = lambda do |project, level = 0|
       padding = level * 16
       text = content_tag('span', project.name, :style => "padding-inline-start:#{padding}px;")
@@ -561,7 +561,7 @@ module ApplicationHelper
   end
 
   def project_tree_options_for_select(projects, options = {})
-    s = ''.html_safe
+    s = String.new.html_safe
     if blank_text = options[:include_blank]
       if blank_text == true
         blank_text = '&nbsp;'.html_safe
@@ -1472,7 +1472,7 @@ module ApplicationHelper
 
   def include_calendar_headers_tags
     unless @calendar_headers_tags_included
-      tags = ''.html_safe
+      tags = String.new.html_safe
       @calendar_headers_tags_included = true
       content_for :header_tags do
         start_of_week = Setting.start_of_week

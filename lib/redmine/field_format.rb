@@ -646,7 +646,7 @@ module Redmine
 
       # Renders the edit tag as a select tag
       def select_edit_tag(view, tag_id, tag_name, custom_value, options={})
-        blank_option = ''.html_safe
+        blank_option = String.new.html_safe
         unless custom_value.custom_field.multiple?
           if custom_value.custom_field.is_required?
             unless custom_value.custom_field.default_value.present?
@@ -690,7 +690,7 @@ module Redmine
           opts << ["(#{l(:label_none)})", '']
         end
         opts += possible_custom_value_options(custom_value)
-        s = ''.html_safe
+        s = String.new.html_safe
         tag_method = custom_value.custom_field.multiple? ? :check_box_tag : :radio_button_tag
         opts.each do |label, value|
           value ||= label
@@ -781,7 +781,7 @@ module Redmine
 
       # Renders the edit tag as a simple check box
       def single_check_box_edit_tag(view, tag_id, tag_name, custom_value, options={})
-        s = ''.html_safe
+        s = String.new.html_safe
         s << view.hidden_field_tag(tag_name, '0', :id => nil)
         s << view.check_box_tag(tag_name, '1', custom_value.value.to_s == '1', :id => tag_id)
         view.content_tag('span', s, options)

@@ -56,7 +56,7 @@ module ProjectsHelper
   end
 
   def render_project_action_links
-    links = (+"").html_safe
+    links = String.new.html_safe
     if User.current.allowed_to?(:add_project, nil, :global => true)
       links << link_to(sprite_icon('add', l(:label_project_new)), new_project_path, :class => 'icon icon-add')
     end

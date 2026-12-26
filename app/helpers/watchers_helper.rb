@@ -47,11 +47,11 @@ module WatchersHelper
   # Returns a comma separated list of users watching the given object
   def watchers_list(object)
     remove_allowed = User.current.allowed_to?(:"delete_#{object.class.name.underscore}_watchers", object.project)
-    content = ''.html_safe
+    content = String.new.html_safe
     scope = object.watcher_users
     scope = scope.includes(:email_address) if Setting.gravatar_enabled?
     lis = scope.sorted.collect do |user|
-      s = ''.html_safe
+      s = String.new.html_safe
       s << avatar(user, :size => "16").to_s if user.is_a?(User)
       s << link_to_principal(user, class: user.class.to_s.downcase)
       if object.respond_to?(:visible?) && user.is_a?(User) && !object.visible?(user)

@@ -203,7 +203,7 @@ module Redmine
         end
         html << '</ul>'
 
-        info = ''.html_safe
+        info = String.new.html_safe
         info << content_tag('span', "(#{paginator.first_item}-#{paginator.last_item}/#{paginator.item_count})", :class => 'items') + ' '
         if per_page_links != false && links = per_page_links(paginator, &)
           info << content_tag('span', links.to_s, :class => 'per-page')

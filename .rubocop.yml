@@ -126,6 +126,12 @@ Naming/PredicatePrefix:
 Performance/CollectionLiteralInLoop:
   MinSize: 4
 
+# roundhouse converts `+''` (and `''.html_safe`) to a plain literal, which
+# Spinel freezes, so `<<` on it raises FrozenError in the Spinel build.
+# `String.new` stays a mutable string through the conversion.
+Performance/UnfreezeString:
+  Enabled: false
+
 Rails/ActionControllerFlashBeforeRender:
   # False positive in actions where `redirect_to_referer_or` is used
   Enabled: false

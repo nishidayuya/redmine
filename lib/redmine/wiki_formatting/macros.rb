@@ -208,7 +208,7 @@ module Redmine
 
       desc "Displays a list of all available macros, including description if available."
       macro :macro_list do |obj, args|
-        out = ''.html_safe
+        out = String.new.html_safe
         @@available_macros.each do |macro, options|
           out << content_tag('dt', content_tag('code', macro.to_s))
           out << content_tag('dd', content_tag('pre', options[:desc]))
@@ -224,7 +224,7 @@ module Redmine
         show_label = args[0] || l(:button_show)
         hide_label = args[1] || args[0] || l(:button_hide)
         js = "$('##{html_id}-show, ##{html_id}-hide').toggle(); $('##{html_id}').fadeToggle(150);"
-        out = ''.html_safe
+        out = String.new.html_safe
         out << link_to_function(sprite_icon('angle-right', show_label, rtl: true), js, :id => "#{html_id}-show", :class => 'icon icon-collapsed collapsible')
         out <<
           link_to_function(

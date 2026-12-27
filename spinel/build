@@ -61,6 +61,18 @@ patch_output() {
 
     File.write(path, source.sub(pattern) { "    LARGEST_PORT = #{$1}\n" })
   ' "${out_path}/app/models/addressable/uri.rb"
+
+  # rack's builder defines Rack::BUILDER_TOPLEVEL_BINDING with `binding`,
+  # which Spinel does not compile. roundhouse brings it in with the parts of
+  # rack that Rails uses, and nothing converted reads it.
+  ruby -e '
+    path = ARGV[0]
+    source = File.read(path)
+    line = /^  BUILDER_TOPLEVEL_BINDING = .*\n/
+    exit unless source.match?(line)
+
+    File.write(path, source.sub(line, ""))
+  ' "${out_path}/app/models/rack.rb"
 }
 
 compile() {

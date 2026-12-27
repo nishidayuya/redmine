@@ -23,59 +23,40 @@ class User < Principal
   include Redmine::SafeAttributes
 
   # Different ways of displaying/sorting users
-  # rubocop:disable-next Lint/InterpolationCheck
   USER_FORMATS = {
     :firstname_lastname => {
-      :string => '#{firstname} #{lastname}',
-      :initials => '#{firstname.to_s.first}#{lastname.to_s.first}',
       :order => %w(firstname lastname id),
       :setting_order => 1
     },
     :firstname_lastinitial => {
-      :string => '#{firstname} #{lastname.to_s.chars.first}.',
-      :initials => '#{firstname.to_s.first}#{lastname.to_s.first}',
       :order => %w(firstname lastname id),
       :setting_order => 2
     },
     :firstinitial_lastname => {
-      :string => '#{firstname.to_s.gsub(/(([[:alpha:]])[[:alpha:]]*\.?)/, \'\2.\')} #{lastname}',
-      :initials => '#{firstname.to_s.gsub(/(([[:alpha:]])[[:alpha:]]*\.?)/, \'\2.\').first}#{lastname.to_s.first}',
       :order => %w(firstname lastname id),
       :setting_order => 2
     },
     :firstname => {
-      :string => '#{firstname}',
-      :initials => '#{firstname.to_s.first(2)}',
       :order => %w(firstname id),
       :setting_order => 3
     },
     :lastname_firstname => {
-      :string => '#{lastname} #{firstname}',
-      :initials => '#{lastname.to_s.first}#{firstname.to_s.first}',
       :order => %w(lastname firstname id),
       :setting_order => 4
     },
     :lastnamefirstname => {
-      :string => '#{lastname}#{firstname}',
-      :initials => '#{lastname.to_s.first}#{firstname.to_s.first}',
       :order => %w(lastname firstname id),
       :setting_order => 5
     },
     :lastname_comma_firstname => {
-      :string => '#{lastname}, #{firstname}',
-      :initials => '#{lastname.to_s.first}#{firstname.to_s.first}',
       :order => %w(lastname firstname id),
       :setting_order => 6
     },
     :lastname => {
-      :string => '#{lastname}',
-      :initials => '#{lastname.to_s.first(2)}',
       :order => %w(lastname id),
       :setting_order => 7
     },
     :username => {
-      :string => '#{login}',
-      :initials => '#{login.to_s.first(2)}',
       :order => %w(login id),
       :setting_order => 8
     },
@@ -211,7 +192,13 @@ class User < Principal
   end
 
   def self.name_formatter(formatter = nil)
-    USER_FORMATS[formatter || Setting.user_format] || USER_FORMATS[:firstname_lastname]
+    USER_FORMATS[name_format_key(formatter)]
+  end
+
+  # Returns the key of USER_FORMATS for +formatter+ or the user format setting
+  def self.name_format_key(formatter = nil)
+    key = formatter || Setting.user_format
+    USER_FORMATS.key?(key) ? key : :firstname_lastname
   end
 
   # Returns true if the selected user format puts lastname before firstname.
@@ -234,21 +221,18 @@ class User < Principal
   end
 
   # Return user's full name for display
+  #
+  # The formats are methods rather than strings evaluated with eval, for the
+  # Spinel build: Spinel does not compile eval.
   def name(formatter = nil)
-    f = self.class.name_formatter(formatter)
-    if formatter
-      eval('"' + f[:string] + '"')
-    else
-      @name ||= eval('"' + f[:string] + '"')
-    end
+    return format_name(self.class.name_format_key(formatter)) if formatter
+
+    @name ||= format_name(self.class.name_format_key)
   end
 
   # Return user's initials based on name format
   def initials(formatter = nil)
-    f = self.class.name_formatter(formatter)
-    format = f[:initials] || USER_FORMATS[:firstname_lastname][:initials]
-    initials = eval('"' + format + '"')
-    initials.upcase
+    format_initials(self.class.name_format_key(formatter)).upcase
   end
 
   def registered?
@@ -996,6 +980,37 @@ class User < Principal
   end
 
   private
+
+  def format_name(key)
+    case key
+    when :firstname_lastinitial then "#{firstname} #{lastname.to_s[0]}."
+    when :firstinitial_lastname then "#{initial_letters(firstname)} #{lastname}"
+    when :firstname then firstname.to_s
+    when :lastname_firstname then "#{lastname} #{firstname}"
+    when :lastnamefirstname then "#{lastname}#{firstname}"
+    when :lastname_comma_firstname then "#{lastname}, #{firstname}"
+    when :lastname then lastname.to_s
+    when :username then login.to_s
+    else "#{firstname} #{lastname}"
+    end
+  end
+
+  def format_initials(key)
+    case key
+    when :firstinitial_lastname then "#{initial_letters(firstname).first}#{lastname.to_s.first}"
+    when :firstname then firstname.to_s.first(2)
+    when :lastname_firstname, :lastnamefirstname, :lastname_comma_firstname
+      "#{lastname.to_s.first}#{firstname.to_s.first}"
+    when :lastname then lastname.to_s.first(2)
+    when :username then login.to_s.first(2)
+    else "#{firstname.to_s.first}#{lastname.to_s.first}"
+    end
+  end
+
+  # "Jean-Philippe" => "J.-P."
+  def initial_letters(name)
+    name.to_s.gsub(/(([[:alpha:]])[[:alpha:]]*\.?)/, '\2.')
+  end
 
   def replace_avatar(attachment)
     old_avatar = avatar

@@ -73,6 +73,23 @@ patch_output() {
 
     File.write(path, source.sub(line, ""))
   ' "${out_path}/app/models/rack.rb"
+
+  # Spinel refuses a receiverless Kernel#binding call that it builds during
+  # the analysis from something no source file spells out (the fourth build
+  # stopped on it, at a node made after parsing). A method of the program's
+  # own named binding makes Spinel dispatch the call instead of refusing it;
+  # it answers nil, as Spinel has no local environment to give.
+  grep -q '^# spinel/build: Object#binding$' "${out_path}/boot.rb" ||
+    cat >> "${out_path}/boot.rb" <<'RUBY'
+# spinel/build: Object#binding
+class Object
+  private
+
+  def binding
+    nil
+  end
+end
+RUBY
 }
 
 compile() {

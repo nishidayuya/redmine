@@ -96,7 +96,11 @@ RUBY
 }
 
 compile() {
-  (cd "${out_path}" && CC=clang spin build)
+  # --defer-refusals: a statement or method Spinel does not compile raises
+  # NotImplementedError where it runs instead of stopping the build. Each
+  # refusal is otherwise found only after an analysis of about 30 hours,
+  # one at a time, and most are in code the minimal pages never run.
+  (cd "${out_path}" && CC=clang spin build -- --defer-refusals)
 }
 
 case "${1:-all}" in

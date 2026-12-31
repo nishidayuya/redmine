@@ -42,7 +42,7 @@ module Redmine
           end
 
           begin
-            if self.class.instance_method(method_name).arity == 3
+            if macro_options[:accepts_text]
               send(method_name, obj, args, text)
             elsif text
               raise t(:error_macro_does_not_accept_block)
@@ -185,9 +185,20 @@ module Redmine
           end
 
           name = name.to_s.downcase.to_sym
-          available_macros[name] = {:desc => @@desc || ''}.merge(options)
-          @@desc = nil
+          register_macro(name, options.merge(:accepts_text => block.arity == 3))
           Definitions.send :define_method, "macro_#{name}", &block
+        end
+
+        # Registers the macro +name+, whose method macro_<name> is defined in
+        # Definitions, with the description set by desc. The builtin macros
+        # are registered this way rather than by macro, whose define_method
+        # with the given block Spinel does not compile.
+        # Options:
+        # * :accepts_text - the macro takes a block of text as a third argument
+        # * see macro for the others
+        def register_macro(name, options={})
+          available_macros[name.to_sym] = {:desc => @@desc || ''}.merge(options)
+          @@desc = nil
         end
 
         # Sets description for the next macro to be defined
@@ -198,84 +209,96 @@ module Redmine
 
       # Builtin macros
       desc "Sample macro."
-      macro :hello_world do |obj, args, text|
-        h(
-          "Hello world! Object: #{obj.class.name}, " +
-          (args.empty? ? "Called with no argument" : "Arguments: #{args.join(', ')}") +
-          " and " + (text.present? ? "a #{text.size} bytes long block of text." : "no block of text.")
-        )
+      register_macro :hello_world, :accepts_text => true
+      module Definitions
+        def macro_hello_world(obj, args, text)
+          h(
+            "Hello world! Object: #{obj.class.name}, " +
+            (args.empty? ? "Called with no argument" : "Arguments: #{args.join(', ')}") +
+            " and " + (text.present? ? "a #{text.size} bytes long block of text." : "no block of text.")
+          )
+        end
       end
 
       desc "Displays a list of all available macros, including description if available."
-      macro :macro_list do |obj, args|
-        out = String.new.html_safe
-        @@available_macros.each do |macro, options|
-          out << content_tag('dt', content_tag('code', macro.to_s))
-          out << content_tag('dd', content_tag('pre', options[:desc]))
+      register_macro :macro_list
+      module Definitions
+        def macro_macro_list(obj, args)
+          out = String.new.html_safe
+          Redmine::WikiFormatting::Macros.available_macros.each do |macro, options|
+            out << content_tag('dt', content_tag('code', macro.to_s))
+            out << content_tag('dd', content_tag('pre', options[:desc]))
+          end
+          content_tag('dl', out)
         end
-        content_tag('dl', out)
       end
 
       desc "Inserts of collapsed block of text. Examples:\n\n" +
              "{{collapse\nThis is a block of text that is collapsed by default.\nIt can be expanded by clicking a link.\n}}\n\n" +
              "{{collapse(View details...)\nWith custom link text.\n}}"
-      macro :collapse, :sections => true do |obj, args, text|
-        html_id = "collapse-#{Redmine::Utils.random_hex(4)}"
-        show_label = args[0] || l(:button_show)
-        hide_label = args[1] || args[0] || l(:button_hide)
-        js = "$('##{html_id}-show, ##{html_id}-hide').toggle(); $('##{html_id}').fadeToggle(150);"
-        out = String.new.html_safe
-        out << link_to_function(sprite_icon('angle-right', show_label, rtl: true), js, :id => "#{html_id}-show", :class => 'icon icon-collapsed collapsible')
-        out <<
-          link_to_function(
-            sprite_icon('angle-down', hide_label), js,
-            :id => "#{html_id}-hide",
-            :class => 'icon icon-expanded collapsible',
-            :style => 'display:none;'
-          )
-        out <<
-          content_tag(
-            'div',
-            textilizable(text, :object => obj, :headings => false,
-                         :inline_attachments => @@inline_attachments),
-            :id => html_id, :class => 'collapsed-text',
-            :style => 'display:none;'
-          )
-        out
+      register_macro :collapse, :sections => true, :accepts_text => true
+      module Definitions
+        def macro_collapse(obj, args, text)
+          html_id = "collapse-#{Redmine::Utils.random_hex(4)}"
+          show_label = args[0] || l(:button_show)
+          hide_label = args[1] || args[0] || l(:button_hide)
+          js = "$('##{html_id}-show, ##{html_id}-hide').toggle(); $('##{html_id}').fadeToggle(150);"
+          out = String.new.html_safe
+          out << link_to_function(sprite_icon('angle-right', show_label, rtl: true), js, :id => "#{html_id}-show", :class => 'icon icon-collapsed collapsible')
+          out <<
+            link_to_function(
+              sprite_icon('angle-down', hide_label), js,
+              :id => "#{html_id}-hide",
+              :class => 'icon icon-expanded collapsible',
+              :style => 'display:none;'
+            )
+          out <<
+            content_tag(
+              'div',
+              textilizable(text, :object => obj, :headings => false,
+                           :inline_attachments => Redmine::WikiFormatting::Macros.inline_attachments),
+              :id => html_id, :class => 'collapsed-text',
+              :style => 'display:none;'
+            )
+          out
+        end
       end
 
       desc "Displays a clickable thumbnail of an attached image.\n" +
              "Default size is 200 pixels. Examples:\n\n" +
              "{{thumbnail(image.png)}}\n" +
              "{{thumbnail(image.png, size=300, title=Thumbnail)}} -- with custom title and size"
-      macro :thumbnail do |obj, args|
-        args, options = extract_macro_options(args, :size, :title)
-        filename = args.first
-        raise t(:error_filename_required) unless filename.present?
+      register_macro :thumbnail
+      module Definitions
+        def macro_thumbnail(obj, args)
+          args, options = extract_macro_options(args, :size, :title)
+          filename = args.first
+          raise t(:error_filename_required) unless filename.present?
 
-        size = options[:size]
-        raise t(:error_invalid_size_parameter) unless size.nil? || /^\d+$/.match?(size)
+          size = options[:size]
+          raise t(:error_invalid_size_parameter) unless size.nil? || /^\d+$/.match?(size)
 
-        size = size.to_i
-        size = 200 unless size > 0
+          size = size.to_i
+          size = 200 unless size > 0
 
-        container = obj.is_a?(Journal) ? obj.journalized : obj
-        attachments = container.attachments if container.respond_to?(:attachments)
-        if (controller_path == 'previews' || action_name == 'preview') && @attachments.present?
-          attachments = (attachments.to_a + @attachments).compact
-        end
-        if attachments.present? && (attachment = Attachment.latest_attach(attachments, filename))
-          title = options[:title] || attachment.title
-          thumbnail_url =
-            url_for(:controller => 'attachments', :action => 'thumbnail',
-                    :id => attachment, :size => size, :only_path => @only_path)
-          image_url =
-            url_for(:controller => 'attachments', :action => 'show',
-                    :id => attachment, :only_path => @only_path)
-          img = image_tag(thumbnail_url, :alt => attachment.filename)
-          link_to(img, image_url, :class => 'thumbnail', :title => title)
-        else
-          raise t(:error_attachment_not_found, :name => filename)
+          container = obj.is_a?(Journal) ? obj.journalized : obj
+          attachments = container.attachments if container.respond_to?(:attachments)
+          if (controller_path == 'previews' || action_name == 'preview') && @attachments.present?
+            attachments = (attachments.to_a + @attachments).compact
+          end
+          if attachments.present? && (attachment = Attachment.latest_attach(attachments, filename))
+            title = options[:title] || attachment.title
+            thumbnail_url =
+              url_for(:controller => 'attachments', :action => 'thumbnail',
+                      :id => attachment, :size => size, :only_path => @only_path)
+            image_url =
+              url_for(:controller => 'attachments', :action => 'show',
+                      :id => attachment, :only_path => @only_path)
+            img = image_tag(thumbnail_url, :alt => attachment.filename)
+            link_to(img, image_url, :class => 'thumbnail', :title => title)
+          else
+            raise t(:error_attachment_not_found, :name => filename)
+          end
         end
       end
 
@@ -284,25 +307,28 @@ module Redmine
              "{{issue(123, project=true)}}                -- Andromeda - Issue #123: Enhance macro capabilities\n" +
              "{{issue(123, tracker=false)}}               -- #123: Enhance macro capabilities\n" +
              "{{issue(123, subject=false, project=true)}} -- Andromeda - Issue #123\n"
-      macro :issue do |obj, args|
-        args, options = extract_macro_options(args, :project, :subject, :tracker)
-        id = args.first
-        issue = Issue.visible.find_by(id: id)
+      register_macro :issue
+      module Definitions
+        def macro_issue(obj, args)
+          args, options = extract_macro_options(args, :project, :subject, :tracker)
+          id = args.first
+          issue = Issue.visible.find_by(id: id)
 
-        if issue
-          # remove invalid options
-          options.delete_if {|k, v| v != 'true' && v != 'false'}
+          if issue
+            # remove invalid options
+            options.delete_if {|k, v| v != 'true' && v != 'false'}
 
-          # turn string values into boolean
-          options.each do |k, v|
-            options[k] = v == 'true'
+            # turn string values into boolean
+            options.each do |k, v|
+              options[k] = v == 'true'
+            end
+
+            link_to_issue(issue, options)
+          else
+            # Fall back to regular issue link format to indicate, that there
+            # should have been something.
+            "##{id}"
           end
-
-          link_to_issue(issue, options)
-        else
-          # Fall back to regular issue link format to indicate, that there
-          # should have been something.
-          "##{id}"
         end
       end
     end

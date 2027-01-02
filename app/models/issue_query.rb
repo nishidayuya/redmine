@@ -573,7 +573,7 @@ class IssueQuery < Query
 
     user_ids = User.where(
       "#{User.table_name}.id IN (SELECT gu.user_id" \
-        " FROM #{User.table_name_prefix}groups_users#{User.table_name_suffix} gu" \
+        " FROM groups_users gu" \
         " WHERE gu.group_id IN (?))",
       group_ids
     ).pluck(:id)

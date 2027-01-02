@@ -18,13 +18,17 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 module RoutesHelper
+  # The options are forwarded by name rather than anonymously (`*`, `**`),
+  # which the Spinel build does not take in these helpers.
+  # rubocop:disable Style/ArgumentsForwarding
+
   # Returns the path to project issues or to the cross-project
   # issue list if project is nil
-  def _project_issues_path(project, *)
+  def _project_issues_path(project, **options)
     if project
-      project_issues_path(project, *)
+      project_issues_path(project, **options)
     else
-      issues_path(*)
+      issues_path(**options)
     end
   end
 
@@ -36,13 +40,14 @@ module RoutesHelper
     end
   end
 
-  def _new_project_issue_path(project, *)
+  def _new_project_issue_path(project, **options)
     if project
-      new_project_issue_path(project, *)
+      new_project_issue_path(project, **options)
     else
-      new_issue_path(*)
+      new_issue_path(**options)
     end
   end
+  # rubocop:enable Style/ArgumentsForwarding
 
   def _project_calendar_path(project, *)
     project ? project_calendar_path(project, *) : issues_calendar_path(*)
@@ -64,10 +69,6 @@ module RoutesHelper
 
   def _project_members_path(project, parameters = {})
     params = parameters.is_a?(Hash) ? parameters.except('tab', :tab) : parameters
-    if controller_name == 'members' && action_name == 'index'
-      project_members_path(project, params)
-    else
-      settings_project_path(project, 'members', params)
-    end
+    settings_project_path(project, 'members', params)
   end
 end

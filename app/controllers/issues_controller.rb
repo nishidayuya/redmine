@@ -470,7 +470,7 @@ class IssuesController < ApplicationController
         if @issue_position
           query_params = query_params.merge(:page => (@issue_position / per_page_option) + 1, :per_page => per_page_option)
         end
-        @query_path = _project_issues_path(@query.project, query_params)
+        @query_path = _project_issues_path(@query.project, **query_params)
       end
     end
   end

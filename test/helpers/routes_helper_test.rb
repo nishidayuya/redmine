@@ -36,14 +36,4 @@ class RoutesHelperTest < Redmine::HelperTest
     assert_equal '/projects/ecookbook/settings/members?members_page=2', _project_members_path(project, :members_page => 2)
     assert_equal '/projects/ecookbook/settings/members?members_page=2', _project_members_path(project, :tab => 'members', :members_page => 2)
   end
-
-  def test_project_members_path_in_project_members_context
-    project = Project.find('ecookbook')
-    stubs(:controller_name).returns('members')
-    stubs(:action_name).returns('index')
-
-    assert_equal '/projects/ecookbook/members', _project_members_path(project)
-    assert_equal '/projects/ecookbook/members?members_page=2', _project_members_path(project, :members_page => 2)
-    assert_equal '/projects/ecookbook/members?members_page=2', _project_members_path(project, :tab => 'members', :members_page => 2)
-  end
 end

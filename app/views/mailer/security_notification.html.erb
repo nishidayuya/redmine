@@ -1,8 +1,8 @@
 <p><%= @message %><br />
 <% if @url && @title -%>
-<%= link_to @title, @url -%>
+<a href="<%= @url %>"><%= @title %></a>
 <% elsif @url -%>
-<%= link_to @url  -%>
+<a href="<%= @url %>"><%= @url %></a>
 <% elsif @title -%>
 <%= content_tag :h1, @title -%>
 <% end %></p>

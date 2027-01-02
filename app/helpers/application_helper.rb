@@ -1010,7 +1010,7 @@ module ApplicationHelper
         link = nil
         project = default_project
         if project_identifier
-          project = Project.visible.find_by_identifier(project_identifier)
+          project = Project.visible.find_by(identifier: project_identifier)
         end
         if esc.nil?
           case sep
@@ -1019,7 +1019,7 @@ module ApplicationHelper
             case prefix
             when nil
               if oid.to_s == identifier &&
-                issue = Issue.visible.find_by_id(oid)
+                issue = Issue.visible.find_by(id: oid)
                 anchor = comment_id ? "note-#{comment_id}" : nil
                 url = issue_url(issue, :only_path => only_path, :anchor => anchor)
                 link =
@@ -1038,11 +1038,11 @@ module ApplicationHelper
                 link = link_to("#note-#{comment_id}", "#note-#{comment_id}")
               end
             when 'version'
-              if version = Version.visible.find_by_id(oid)
+              if version = Version.visible.find_by(id: oid)
                 link = link_to(version.name, version_url(version, :only_path => only_path), :class => 'version')
               end
             when 'project'
-              if p = Project.visible.find_by_id(oid)
+              if p = Project.visible.find_by(id: oid)
                 link = link_to_project(p, {:only_path => only_path}, :class => 'project')
               end
             when 'user'
@@ -1053,7 +1053,7 @@ module ApplicationHelper
             name = remove_double_quotes(identifier)
             case prefix
             when 'version'
-              if project && version = project.versions.visible.find_by_name(name)
+              if project && version = project.versions.visible.find_by(name: name)
                 link = link_to(version.name, version_url(version, :only_path => only_path), :class => 'version')
               end
             when 'attachment'

@@ -347,7 +347,7 @@ class Issue < ApplicationRecord
 
   def status_id=(status_id)
     if status_id.to_s != self.status_id.to_s
-      self.status = (status_id.present? ? IssueStatus.find_by_id(status_id) : nil)
+      self.status = (status_id.present? ? IssueStatus.find_by(id: status_id) : nil)
     end
     self.status_id
   end
@@ -377,7 +377,7 @@ class Issue < ApplicationRecord
 
   def tracker_id=(tracker_id)
     if tracker_id.to_s != self.tracker_id.to_s
-      self.tracker = (tracker_id.present? ? Tracker.find_by_id(tracker_id) : nil)
+      self.tracker = (tracker_id.present? ? Tracker.find_by(id: tracker_id) : nil)
     end
     self.tracker_id
   end
@@ -405,7 +405,7 @@ class Issue < ApplicationRecord
 
   def project_id=(project_id)
     if project_id.to_s != self.project_id.to_s
-      self.project = (project_id.present? ? Project.find_by_id(project_id) : nil)
+      self.project = (project_id.present? ? Project.find_by(id: project_id) : nil)
     end
     self.project_id
   end
@@ -435,7 +435,7 @@ class Issue < ApplicationRecord
       end
       # Reassign to the category with same name if any
       if category
-        self.category = project.issue_categories.find_by_name(category.name)
+        self.category = project.issue_categories.find_by(name: category.name)
       end
       # Clear the assignee if not available in the new project for new issues (eg. copy)
       # For existing issue, the previous assignee is still valid, so we keep it
@@ -576,7 +576,7 @@ class Issue < ApplicationRecord
     # Project and Tracker must be set before since new_statuses_allowed_to depends on it.
     if (p = attrs.delete('project_id')) && safe_attribute?('project_id')
       if p.is_a?(String) && !/^\d*$/.match?(p)
-        p_id = Project.find_by_identifier(p).try(:id)
+        p_id = Project.find_by(identifier: p).try(:id)
       else
         p_id = p.to_i
       end
@@ -972,7 +972,7 @@ class Issue < ApplicationRecord
   def status_was
     if status_id_changed?
       if status_id_was.to_i > 0
-        @status_was ||= IssueStatus.find_by_id(status_id_was)
+        @status_was ||= IssueStatus.find_by(id: status_id_was)
       end
     else
       @status_was ||= status
@@ -1032,7 +1032,7 @@ class Issue < ApplicationRecord
 
     users = project.assignable_users(tracker).to_a
     users << author if author && author.active?
-    if assigned_to_id_was.present? && assignee = Principal.find_by_id(assigned_to_id_was)
+    if assigned_to_id_was.present? && assignee = Principal.find_by(id: assigned_to_id_was)
       users << assignee
     end
     users.uniq.sort
@@ -1100,7 +1100,7 @@ class Issue < ApplicationRecord
       if Tracker.where(:id => tracker_id_was, :default_status_id => status_id_was).any?
         initial_status = default_status
       elsif tracker.issue_status_ids.include?(status_id_was)
-        initial_status = IssueStatus.find_by_id(status_id_was)
+        initial_status = IssueStatus.find_by(id: status_id_was)
       else
         initial_status = default_status
       end
@@ -1137,7 +1137,7 @@ class Issue < ApplicationRecord
 
   # Returns the original tracker
   def tracker_was
-    Tracker.find_by_id(tracker_id_in_database)
+    Tracker.find_by(id: tracker_id_in_database)
   end
 
   # Returns the previous assignee whenever we're before the save
@@ -1150,7 +1150,7 @@ class Issue < ApplicationRecord
         assigned_to_id_in_database
       end
     if previous_assigned_to_id
-      Principal.find_by_id(previous_assigned_to_id)
+      Principal.find_by(id: previous_assigned_to_id)
     end
   end
 
@@ -1495,7 +1495,7 @@ class Issue < ApplicationRecord
 
   def parent_issue_id=(arg)
     s = arg.to_s.strip.presence
-    if s && (m = s.match(%r{\A#?(\d+)\z})) && (@parent_issue = Issue.find_by_id(m[1]))
+    if s && (m = s.match(%r{\A#?(\d+)\z})) && (@parent_issue = Issue.find_by(id: m[1]))
       @invalid_parent_issue_id = nil
     elsif s.blank?
       @parent_issue = nil
@@ -1831,13 +1831,13 @@ class Issue < ApplicationRecord
   end
 
   def recalculate_attributes_for(issue_id)
-    if issue_id && p = Issue.find_by_id(issue_id)
+    if issue_id && p = Issue.find_by(id: issue_id)
       if p.priority_derived?
         # priority = highest priority of open children
         # priority is left unchanged if all children are closed and there's no default priority defined
         if priority_position =
              p.children.open.joins(:priority).maximum("#{IssuePriority.table_name}.position")
-          p.priority = IssuePriority.find_by_position(priority_position)
+          p.priority = IssuePriority.find_by(position: priority_position)
         elsif default_priority = IssuePriority.default
           p.priority = default_priority
         end
@@ -2037,7 +2037,7 @@ class Issue < ApplicationRecord
 
     if old_parent_id.present?
       Issue.transaction do
-        if old_parent_issue = Issue.visible.lock.find_by_id(old_parent_id)
+        if old_parent_issue = Issue.visible.lock.find_by(id: old_parent_id)
           old_parent_issue.init_journal(User.current)
           old_parent_issue.current_journal.__send__(:add_attribute_detail, 'child_id', child_id, nil)
           old_parent_issue.save
@@ -2047,7 +2047,7 @@ class Issue < ApplicationRecord
 
     if new_parent_id.present?
       Issue.transaction do
-        if new_parent_issue = Issue.visible.lock.find_by_id(new_parent_id)
+        if new_parent_issue = Issue.visible.lock.find_by(id: new_parent_id)
           new_parent_issue.init_journal(User.current)
           new_parent_issue.current_journal.__send__(:add_attribute_detail, 'child_id', nil, child_id)
           new_parent_issue.save

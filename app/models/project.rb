@@ -278,7 +278,7 @@ class Project < ApplicationRecord
 
   def self.find(*args)
     if args.first && args.first.is_a?(String) && !/^\d*$/.match?(args.first)
-      project = find_by_identifier(*args)
+      project = find_by(identifier: args.first)
       if project.nil?
         raise ActiveRecord::RecordNotFound, "Couldn't find Project with identifier=#{args.first}"
       end
@@ -528,7 +528,7 @@ class Project < ApplicationRecord
   # Default role that is given to non-admin users that
   # create a project
   def self.default_member_role
-    Role.givable.find_by_id(Setting.new_project_user_role_id.to_i) || Role.givable.first
+    Role.givable.find_by(id: Setting.new_project_user_role_id.to_i) || Role.givable.first
   end
 
   # Deletes all project's members
@@ -843,7 +843,7 @@ class Project < ApplicationRecord
     if new_record? || attrs.key?('parent_id')
       parent_id_param = attrs['parent_id'].to_s
       if new_record? || parent_id_param != parent_id.to_s
-        p = parent_id_param.present? ? Project.find_by_id(parent_id_param) : nil
+        p = parent_id_param.present? ? Project.find_by(id: parent_id_param) : nil
         unless allowed_parents(user).include?(p)
           attrs.delete('parent_id')
           @unallowed_parent_id = true

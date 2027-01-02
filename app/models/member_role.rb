@@ -39,7 +39,7 @@ class MemberRole < ApplicationRecord
 
   # Returns the MemberRole from which self was inherited, or nil
   def inherited_from_member_role
-    MemberRole.find_by_id(inherited_from) if inherited_from
+    MemberRole.find_by(id: inherited_from) if inherited_from
   end
 
   # Destroys the MemberRole without destroying its Member if it doesn't have

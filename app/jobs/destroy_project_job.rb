@@ -11,7 +11,7 @@ class DestroyProjectJob < ApplicationJob
   def perform(project_id, user_id, remote_ip)
     user_current_was = User.current
 
-    unless @user = User.active.find_by_id(user_id)
+    unless @user = User.active.find_by(id: user_id)
       info "User check failed: User #{user_id} triggering project destroy does not exist anymore or isn't active."
       return
     end
@@ -19,7 +19,7 @@ class DestroyProjectJob < ApplicationJob
     User.current = @user
     set_language_if_valid @user.language || Setting.default_language
 
-    unless @project = Project.find_by_id(project_id)
+    unless @project = Project.find_by(id: project_id)
       info "Project check failed: Project has already been deleted."
       return
     end

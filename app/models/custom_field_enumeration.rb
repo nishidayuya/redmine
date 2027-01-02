@@ -54,7 +54,7 @@ class CustomFieldEnumeration < ApplicationRecord
   def self.update_each(custom_field, attributes)
     transaction do
       attributes.each do |enumeration_id, enumeration_attributes|
-        enumeration = custom_field.enumerations.find_by_id(enumeration_id)
+        enumeration = custom_field.enumerations.find_by(id: enumeration_id)
         if enumeration
           if block_given?
             yield enumeration, enumeration_attributes

@@ -86,7 +86,7 @@ class ApplicationController < ActionController::Base
   def session_expiration
     if session[:user_id] && Rails.application.config.redmine_verify_sessions != false
       if session_expired? && !try_to_autologin
-        set_localization(User.active.find_by_id(session[:user_id]))
+        set_localization(User.active.find_by(id: session[:user_id]))
         self.logged_user = nil
         flash[:error] = l(:error_session_expired)
         require_login

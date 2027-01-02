@@ -22,7 +22,7 @@ class JournalDetail < ApplicationRecord
 
   def custom_field
     if property == 'cf'
-      @custom_field ||= CustomField.find_by_id(prop_key)
+      @custom_field ||= CustomField.find_by(id: prop_key)
     end
   end
 

@@ -560,7 +560,7 @@ module IssuesHelper
       label = l(:label_attachment)
     when 'relation'
       if detail.value && !detail.old_value
-        rel_issue = Issue.visible.find_by_id(detail.value)
+        rel_issue = Issue.visible.find_by(id: detail.value)
         value =
           if rel_issue.nil?
             "#{l(:label_issue)} ##{detail.value}"
@@ -568,7 +568,7 @@ module IssuesHelper
             (no_html ? rel_issue : link_to_issue(rel_issue, :only_path => options[:only_path]))
           end
       elsif detail.old_value && !detail.value
-        rel_issue = Issue.visible.find_by_id(detail.old_value)
+        rel_issue = Issue.visible.find_by(id: detail.old_value)
         old_value =
           if rel_issue.nil?
             "#{l(:label_issue)} ##{detail.old_value}"
@@ -646,7 +646,7 @@ module IssuesHelper
       association = Issue.reflect_on_association(key.first.to_sym)
       name = nil
       if association
-        record = association.klass.find_by_id(key.last)
+        record = association.klass.find_by(id: key.last)
         if (record && !record.is_a?(Project)) || (record.is_a?(Project) && record.visible?)
           name = record.name.force_encoding('UTF-8')
         end

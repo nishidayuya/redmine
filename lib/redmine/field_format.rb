@@ -792,7 +792,7 @@ module Redmine
       self.customized_class_names = %w(Issue Version Project)
 
       def cast_single_value(custom_field, value, customized=nil)
-        target_class.find_by_id(value.to_i) if value.present?
+        target_class.find_by(id: value.to_i) if value.present?
       end
 
       def target_class
@@ -928,7 +928,7 @@ module Redmine
       end
 
       def cast_single_value(custom_field, value, customized=nil)
-        Principal.find_by_id(value.to_i) if value.present?
+        Principal.find_by(id: value.to_i) if value.present?
       end
 
       def possible_custom_value_options(custom_value)
@@ -1116,7 +1116,7 @@ module Redmine
       end
 
       def set_custom_field_value_by_id(custom_field, custom_field_value, id)
-        attachment = Attachment.find_by_id(id)
+        attachment = Attachment.find_by(id: id)
         if attachment && attachment.container.is_a?(CustomValue) &&
              attachment.container.customized == custom_field_value.customized
           id.to_s
@@ -1127,7 +1127,7 @@ module Redmine
       private :set_custom_field_value_by_id
 
       def cast_single_value(custom_field, value, customized=nil)
-        Attachment.find_by_id(value.to_i) if value.present? && value.respond_to?(:to_i)
+        Attachment.find_by(id: value.to_i) if value.present? && value.respond_to?(:to_i)
       end
 
       def validate_custom_value(custom_value)
@@ -1173,7 +1173,7 @@ module Redmine
       def edit_tag(view, tag_id, tag_name, custom_value, options={})
         attachment = nil
         if custom_value.value.present?
-          attachment = Attachment.find_by_id(custom_value.value)
+          attachment = Attachment.find_by(id: custom_value.value)
         end
 
         view.hidden_field_tag("#{tag_name}[blank]", "") +

@@ -172,7 +172,7 @@ class AccountController < ApplicationController
   def activation_email
     if session[:registered_user_id] && Setting.self_registration == '1'
       user_id = session.delete(:registered_user_id).to_i
-      user = User.find_by_id(user_id)
+      user = User.find_by(id: user_id)
       if user && user.registered?
         register_by_email_activation(user)
         return

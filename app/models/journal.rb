@@ -124,7 +124,7 @@ class Journal < ApplicationRecord
       if detail.property == 'cf'
         detail.custom_field && detail.custom_field.visible_by?(project, user)
       elsif detail.property == 'relation'
-        Issue.find_by_id(detail.value || detail.old_value).try(:visible?, user)
+        Issue.find_by(id: detail.value || detail.old_value).try(:visible?, user)
       else
         true
       end
@@ -140,7 +140,7 @@ class Journal < ApplicationRecord
   # Returns the new status if the journal contains a status change, otherwise nil
   def new_status
     s = new_value_for('status_id')
-    s ? IssueStatus.find_by_id(s.to_i) : nil
+    s ? IssueStatus.find_by(id: s.to_i) : nil
   end
 
   def new_value_for(prop)

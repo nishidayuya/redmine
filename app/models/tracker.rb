@@ -84,7 +84,7 @@ class Tracker < ApplicationRecord
   def copy_from(arg, options={})
     return if arg.blank?
 
-    tracker = arg.is_a?(Tracker) ? arg : Tracker.find_by_id(arg.to_s)
+    tracker = arg.is_a?(Tracker) ? arg : Tracker.find_by(id: arg.to_s)
     self.attributes = tracker.attributes.dup.except("id", "name", "position")
     self.custom_field_ids = tracker.custom_field_ids.dup
     self.project_ids = tracker.project_ids.dup

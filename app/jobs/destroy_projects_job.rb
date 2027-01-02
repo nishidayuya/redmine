@@ -9,7 +9,7 @@ class DestroyProjectsJob < ApplicationJob
   end
 
   def perform(project_ids, user_id, remote_ip)
-    user = User.active.find_by_id(user_id)
+    user = User.active.find_by(id: user_id)
     unless user&.admin?
       info "[DestroyProjectsJob] --- User check failed: User #{user_id} triggering projects destroy does not exist anymore or isn't admin/active."
       return

@@ -375,7 +375,7 @@ module QueriesHelper
     else
       # retrieve from session
       @query = nil
-      @query = klass.find_by_id(session[session_key][:id]) if session[session_key][:id]
+      @query = klass.find_by(id: session[session_key][:id]) if session[session_key][:id]
       @query ||=
         klass.new(
           :name => "_",
@@ -403,7 +403,7 @@ module QueriesHelper
 
     if session_data
       if session_data[:id]
-        @query = IssueQuery.find_by_id(session_data[:id])
+        @query = IssueQuery.find_by(id: session_data[:id])
         return unless @query
       else
         @query =

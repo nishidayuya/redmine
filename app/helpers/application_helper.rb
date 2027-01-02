@@ -1157,10 +1157,12 @@ module ApplicationHelper
 
     text.gsub!(HEADING_RE) do
       level, attrs, content = $2.to_i, $3, $4
-      # Remove HTML tags using the same sanitizer as strip_tags, without escaping quotes.
-      # Keep quotes literal so sanitize_anchor_name removes them rather than leaving
-      # parts of HTML entities in the anchor (e.g. &#39; becoming 39).
-      item = self.class.full_sanitizer.sanitize(content).strip
+      # Remove HTML tags with strip_tags, and keep quotes literal so that
+      # sanitize_anchor_name removes them rather than leaving parts of HTML
+      # entities in the anchor (e.g. &#39; becoming 39). The full sanitizer
+      # strip_tags uses, which keeps them, is not reached through self.class
+      # in the Spinel build.
+      item = strip_tags(content).to_str.gsub('&quot;', '"').gsub('&#39;', "'").strip
       anchor = sanitize_anchor_name(item)
       @heading_anchors[anchor] ||= 0
       idx = (@heading_anchors[anchor] += 1)

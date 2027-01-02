@@ -142,9 +142,10 @@ module Redmine
     def languages_options(options={})
       options =
         if options[:cache] == false
-          available_locales = ::I18n.backend.available_locales
+          # locale_available? rather than the I18n backend's locales, which
+          # the Spinel build does not reach.
           valid_languages.
-            select {|locale| available_locales.include?(locale)}.
+            select {|locale| ::I18n.locale_available?(locale)}.
             map {|lang| [ll(lang.to_s, :general_lang_name), lang.to_s]}.
             sort_by(&:first)
         else

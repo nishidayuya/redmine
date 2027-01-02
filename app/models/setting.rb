@@ -329,11 +329,874 @@ class Setting < ApplicationRecord
     end
   end
 
-  # Defines getter and setter for each setting
+  # Accessors of the settings of config/settings.yml: Setting.app_title reads
+  # a setting, Setting.app_title? tells whether it is set to a positive number
+  # and Setting.app_title = writes it. They are written out rather than
+  # defined with class_eval from config/settings.yml, for the Spinel build:
+  # Spinel does not compile a class_eval of a built string. SettingTest checks
+  # that every setting of config/settings.yml has them.
+  def self.app_title = self[:app_title]
+  def self.app_title? = self[:app_title].to_i > 0
+
+  def self.app_title=(value)
+    self[:app_title] = value
+  end
+
+  def self.welcome_text = self[:welcome_text]
+  def self.welcome_text? = self[:welcome_text].to_i > 0
+
+  def self.welcome_text=(value)
+    self[:welcome_text] = value
+  end
+
+  def self.login_required = self[:login_required]
+  def self.login_required? = self[:login_required].to_i > 0
+
+  def self.login_required=(value)
+    self[:login_required] = value
+  end
+
+  def self.self_registration = self[:self_registration]
+  def self.self_registration? = self[:self_registration].to_i > 0
+
+  def self.self_registration=(value)
+    self[:self_registration] = value
+  end
+
+  def self.show_custom_fields_on_registration = self[:show_custom_fields_on_registration]
+  def self.show_custom_fields_on_registration? = self[:show_custom_fields_on_registration].to_i > 0
+
+  def self.show_custom_fields_on_registration=(value)
+    self[:show_custom_fields_on_registration] = value
+  end
+
+  def self.lost_password = self[:lost_password]
+  def self.lost_password? = self[:lost_password].to_i > 0
+
+  def self.lost_password=(value)
+    self[:lost_password] = value
+  end
+
+  def self.twofa = self[:twofa]
+  def self.twofa? = self[:twofa].to_i > 0
+
+  def self.twofa=(value)
+    self[:twofa] = value
+  end
+
+  def self.unsubscribe = self[:unsubscribe]
+  def self.unsubscribe? = self[:unsubscribe].to_i > 0
+
+  def self.unsubscribe=(value)
+    self[:unsubscribe] = value
+  end
+
+  def self.password_required_char_classes = self[:password_required_char_classes]
+  def self.password_required_char_classes? = self[:password_required_char_classes].to_i > 0
+
+  def self.password_required_char_classes=(value)
+    self[:password_required_char_classes] = value
+  end
+
+  def self.password_min_length = self[:password_min_length]
+  def self.password_min_length? = self[:password_min_length].to_i > 0
+
+  def self.password_min_length=(value)
+    self[:password_min_length] = value
+  end
+
+  def self.password_max_age = self[:password_max_age]
+  def self.password_max_age? = self[:password_max_age].to_i > 0
+
+  def self.password_max_age=(value)
+    self[:password_max_age] = value
+  end
+
+  def self.max_additional_emails = self[:max_additional_emails]
+  def self.max_additional_emails? = self[:max_additional_emails].to_i > 0
+
+  def self.max_additional_emails=(value)
+    self[:max_additional_emails] = value
+  end
+
+  def self.email_domains_allowed = self[:email_domains_allowed]
+  def self.email_domains_allowed? = self[:email_domains_allowed].to_i > 0
+
+  def self.email_domains_allowed=(value)
+    self[:email_domains_allowed] = value
+  end
+
+  def self.email_domains_denied = self[:email_domains_denied]
+  def self.email_domains_denied? = self[:email_domains_denied].to_i > 0
+
+  def self.email_domains_denied=(value)
+    self[:email_domains_denied] = value
+  end
+
+  def self.session_lifetime = self[:session_lifetime]
+  def self.session_lifetime? = self[:session_lifetime].to_i > 0
+
+  def self.session_lifetime=(value)
+    self[:session_lifetime] = value
+  end
+
+  def self.session_timeout = self[:session_timeout]
+  def self.session_timeout? = self[:session_timeout].to_i > 0
+
+  def self.session_timeout=(value)
+    self[:session_timeout] = value
+  end
+
+  def self.attachment_max_size = self[:attachment_max_size]
+  def self.attachment_max_size? = self[:attachment_max_size].to_i > 0
+
+  def self.attachment_max_size=(value)
+    self[:attachment_max_size] = value
+  end
+
+  def self.bulk_download_max_size = self[:bulk_download_max_size]
+  def self.bulk_download_max_size? = self[:bulk_download_max_size].to_i > 0
+
+  def self.bulk_download_max_size=(value)
+    self[:bulk_download_max_size] = value
+  end
+
+  def self.attachment_extensions_allowed = self[:attachment_extensions_allowed]
+  def self.attachment_extensions_allowed? = self[:attachment_extensions_allowed].to_i > 0
+
+  def self.attachment_extensions_allowed=(value)
+    self[:attachment_extensions_allowed] = value
+  end
+
+  def self.attachment_extensions_denied = self[:attachment_extensions_denied]
+  def self.attachment_extensions_denied? = self[:attachment_extensions_denied].to_i > 0
+
+  def self.attachment_extensions_denied=(value)
+    self[:attachment_extensions_denied] = value
+  end
+
+  def self.issues_export_limit = self[:issues_export_limit]
+  def self.issues_export_limit? = self[:issues_export_limit].to_i > 0
+
+  def self.issues_export_limit=(value)
+    self[:issues_export_limit] = value
+  end
+
+  def self.activity_days_default = self[:activity_days_default]
+  def self.activity_days_default? = self[:activity_days_default].to_i > 0
+
+  def self.activity_days_default=(value)
+    self[:activity_days_default] = value
+  end
+
+  def self.per_page_options = self[:per_page_options]
+  def self.per_page_options? = self[:per_page_options].to_i > 0
+
+  def self.per_page_options=(value)
+    self[:per_page_options] = value
+  end
+
+  def self.search_results_per_page = self[:search_results_per_page]
+  def self.search_results_per_page? = self[:search_results_per_page].to_i > 0
+
+  def self.search_results_per_page=(value)
+    self[:search_results_per_page] = value
+  end
+
+  def self.mail_from = self[:mail_from]
+  def self.mail_from? = self[:mail_from].to_i > 0
+
+  def self.mail_from=(value)
+    self[:mail_from] = value
+  end
+
+  def self.plain_text_mail = self[:plain_text_mail]
+  def self.plain_text_mail? = self[:plain_text_mail].to_i > 0
+
+  def self.plain_text_mail=(value)
+    self[:plain_text_mail] = value
+  end
+
+  def self.text_formatting = self[:text_formatting]
+  def self.text_formatting? = self[:text_formatting].to_i > 0
+
+  def self.text_formatting=(value)
+    self[:text_formatting] = value
+  end
+
+  def self.cache_formatted_text = self[:cache_formatted_text]
+  def self.cache_formatted_text? = self[:cache_formatted_text].to_i > 0
+
+  def self.cache_formatted_text=(value)
+    self[:cache_formatted_text] = value
+  end
+
+  def self.wiki_compression = self[:wiki_compression]
+  def self.wiki_compression? = self[:wiki_compression].to_i > 0
+
+  def self.wiki_compression=(value)
+    self[:wiki_compression] = value
+  end
+
+  def self.default_language = self[:default_language]
+  def self.default_language? = self[:default_language].to_i > 0
+
+  def self.default_language=(value)
+    self[:default_language] = value
+  end
+
+  def self.force_default_language_for_anonymous = self[:force_default_language_for_anonymous]
+  def self.force_default_language_for_anonymous? = self[:force_default_language_for_anonymous].to_i > 0
+
+  def self.force_default_language_for_anonymous=(value)
+    self[:force_default_language_for_anonymous] = value
+  end
+
+  def self.force_default_language_for_loggedin = self[:force_default_language_for_loggedin]
+  def self.force_default_language_for_loggedin? = self[:force_default_language_for_loggedin].to_i > 0
+
+  def self.force_default_language_for_loggedin=(value)
+    self[:force_default_language_for_loggedin] = value
+  end
+
+  def self.host_name = self[:host_name]
+  def self.host_name? = self[:host_name].to_i > 0
+
+  def self.host_name=(value)
+    self[:host_name] = value
+  end
+
+  def self.protocol = self[:protocol]
+  def self.protocol? = self[:protocol].to_i > 0
+
+  def self.protocol=(value)
+    self[:protocol] = value
+  end
+
+  def self.feeds_limit = self[:feeds_limit]
+  def self.feeds_limit? = self[:feeds_limit].to_i > 0
+
+  def self.feeds_limit=(value)
+    self[:feeds_limit] = value
+  end
+
+  def self.gantt_items_limit = self[:gantt_items_limit]
+  def self.gantt_items_limit? = self[:gantt_items_limit].to_i > 0
+
+  def self.gantt_items_limit=(value)
+    self[:gantt_items_limit] = value
+  end
+
+  def self.gantt_months_limit = self[:gantt_months_limit]
+  def self.gantt_months_limit? = self[:gantt_months_limit].to_i > 0
+
+  def self.gantt_months_limit=(value)
+    self[:gantt_months_limit] = value
+  end
+
+  def self.default_issue_query = self[:default_issue_query]
+  def self.default_issue_query? = self[:default_issue_query].to_i > 0
+
+  def self.default_issue_query=(value)
+    self[:default_issue_query] = value
+  end
+
+  def self.file_max_size_displayed = self[:file_max_size_displayed]
+  def self.file_max_size_displayed? = self[:file_max_size_displayed].to_i > 0
+
+  def self.file_max_size_displayed=(value)
+    self[:file_max_size_displayed] = value
+  end
+
+  def self.diff_max_lines_displayed = self[:diff_max_lines_displayed]
+  def self.diff_max_lines_displayed? = self[:diff_max_lines_displayed].to_i > 0
+
+  def self.diff_max_lines_displayed=(value)
+    self[:diff_max_lines_displayed] = value
+  end
+
+  def self.enabled_scm = self[:enabled_scm]
+  def self.enabled_scm? = self[:enabled_scm].to_i > 0
+
+  def self.enabled_scm=(value)
+    self[:enabled_scm] = value
+  end
+
+  def self.autofetch_changesets = self[:autofetch_changesets]
+  def self.autofetch_changesets? = self[:autofetch_changesets].to_i > 0
+
+  def self.autofetch_changesets=(value)
+    self[:autofetch_changesets] = value
+  end
+
+  def self.sys_api_enabled = self[:sys_api_enabled]
+  def self.sys_api_enabled? = self[:sys_api_enabled].to_i > 0
+
+  def self.sys_api_enabled=(value)
+    self[:sys_api_enabled] = value
+  end
+
+  def self.sys_api_key = self[:sys_api_key]
+  def self.sys_api_key? = self[:sys_api_key].to_i > 0
+
+  def self.sys_api_key=(value)
+    self[:sys_api_key] = value
+  end
+
+  def self.commit_cross_project_ref = self[:commit_cross_project_ref]
+  def self.commit_cross_project_ref? = self[:commit_cross_project_ref].to_i > 0
+
+  def self.commit_cross_project_ref=(value)
+    self[:commit_cross_project_ref] = value
+  end
+
+  def self.commit_ref_keywords = self[:commit_ref_keywords]
+  def self.commit_ref_keywords? = self[:commit_ref_keywords].to_i > 0
+
+  def self.commit_ref_keywords=(value)
+    self[:commit_ref_keywords] = value
+  end
+
+  def self.commit_update_keywords = self[:commit_update_keywords]
+  def self.commit_update_keywords? = self[:commit_update_keywords].to_i > 0
+
+  def self.commit_update_keywords=(value)
+    self[:commit_update_keywords] = value
+  end
+
+  def self.commit_logtime_enabled = self[:commit_logtime_enabled]
+  def self.commit_logtime_enabled? = self[:commit_logtime_enabled].to_i > 0
+
+  def self.commit_logtime_enabled=(value)
+    self[:commit_logtime_enabled] = value
+  end
+
+  def self.commit_logtime_activity_id = self[:commit_logtime_activity_id]
+  def self.commit_logtime_activity_id? = self[:commit_logtime_activity_id].to_i > 0
+
+  def self.commit_logtime_activity_id=(value)
+    self[:commit_logtime_activity_id] = value
+  end
+
+  def self.autologin = self[:autologin]
+  def self.autologin? = self[:autologin].to_i > 0
+
+  def self.autologin=(value)
+    self[:autologin] = value
+  end
+
+  def self.date_format = self[:date_format]
+  def self.date_format? = self[:date_format].to_i > 0
+
+  def self.date_format=(value)
+    self[:date_format] = value
+  end
+
+  def self.time_format = self[:time_format]
+  def self.time_format? = self[:time_format].to_i > 0
+
+  def self.time_format=(value)
+    self[:time_format] = value
+  end
+
+  def self.timespan_format = self[:timespan_format]
+  def self.timespan_format? = self[:timespan_format].to_i > 0
+
+  def self.timespan_format=(value)
+    self[:timespan_format] = value
+  end
+
+  def self.user_format = self[:user_format]
+  def self.user_format? = self[:user_format].to_i > 0
+
+  def self.user_format=(value)
+    self[:user_format] = value
+  end
+
+  def self.cross_project_issue_relations = self[:cross_project_issue_relations]
+  def self.cross_project_issue_relations? = self[:cross_project_issue_relations].to_i > 0
+
+  def self.cross_project_issue_relations=(value)
+    self[:cross_project_issue_relations] = value
+  end
+
+  def self.cross_project_subtasks = self[:cross_project_subtasks]
+  def self.cross_project_subtasks? = self[:cross_project_subtasks].to_i > 0
+
+  def self.cross_project_subtasks=(value)
+    self[:cross_project_subtasks] = value
+  end
+
+  def self.parent_issue_dates = self[:parent_issue_dates]
+  def self.parent_issue_dates? = self[:parent_issue_dates].to_i > 0
+
+  def self.parent_issue_dates=(value)
+    self[:parent_issue_dates] = value
+  end
+
+  def self.parent_issue_priority = self[:parent_issue_priority]
+  def self.parent_issue_priority? = self[:parent_issue_priority].to_i > 0
+
+  def self.parent_issue_priority=(value)
+    self[:parent_issue_priority] = value
+  end
+
+  def self.parent_issue_done_ratio = self[:parent_issue_done_ratio]
+  def self.parent_issue_done_ratio? = self[:parent_issue_done_ratio].to_i > 0
+
+  def self.parent_issue_done_ratio=(value)
+    self[:parent_issue_done_ratio] = value
+  end
+
+  def self.link_copied_issue = self[:link_copied_issue]
+  def self.link_copied_issue? = self[:link_copied_issue].to_i > 0
+
+  def self.link_copied_issue=(value)
+    self[:link_copied_issue] = value
+  end
+
+  def self.copy_attachments_on_issue_copy = self[:copy_attachments_on_issue_copy]
+  def self.copy_attachments_on_issue_copy? = self[:copy_attachments_on_issue_copy].to_i > 0
+
+  def self.copy_attachments_on_issue_copy=(value)
+    self[:copy_attachments_on_issue_copy] = value
+  end
+
+  def self.close_duplicate_issues = self[:close_duplicate_issues]
+  def self.close_duplicate_issues? = self[:close_duplicate_issues].to_i > 0
+
+  def self.close_duplicate_issues=(value)
+    self[:close_duplicate_issues] = value
+  end
+
+  def self.issue_group_assignment = self[:issue_group_assignment]
+  def self.issue_group_assignment? = self[:issue_group_assignment].to_i > 0
+
+  def self.issue_group_assignment=(value)
+    self[:issue_group_assignment] = value
+  end
+
+  def self.assignee_dropdown_display_format = self[:assignee_dropdown_display_format]
+  def self.assignee_dropdown_display_format? = self[:assignee_dropdown_display_format].to_i > 0
+
+  def self.assignee_dropdown_display_format=(value)
+    self[:assignee_dropdown_display_format] = value
+  end
+
+  def self.default_issue_start_date_to_creation_date = self[:default_issue_start_date_to_creation_date]
+  def self.default_issue_start_date_to_creation_date? = self[:default_issue_start_date_to_creation_date].to_i > 0
+
+  def self.default_issue_start_date_to_creation_date=(value)
+    self[:default_issue_start_date_to_creation_date] = value
+  end
+
+  def self.default_issue_due_date_offset = self[:default_issue_due_date_offset]
+  def self.default_issue_due_date_offset? = self[:default_issue_due_date_offset].to_i > 0
+
+  def self.default_issue_due_date_offset=(value)
+    self[:default_issue_due_date_offset] = value
+  end
+
+  def self.notified_events = self[:notified_events]
+  def self.notified_events? = self[:notified_events].to_i > 0
+
+  def self.notified_events=(value)
+    self[:notified_events] = value
+  end
+
+  def self.mail_handler_body_delimiters = self[:mail_handler_body_delimiters]
+  def self.mail_handler_body_delimiters? = self[:mail_handler_body_delimiters].to_i > 0
+
+  def self.mail_handler_body_delimiters=(value)
+    self[:mail_handler_body_delimiters] = value
+  end
+
+  def self.mail_handler_enable_regex_delimiters = self[:mail_handler_enable_regex_delimiters]
+  def self.mail_handler_enable_regex_delimiters? = self[:mail_handler_enable_regex_delimiters].to_i > 0
+
+  def self.mail_handler_enable_regex_delimiters=(value)
+    self[:mail_handler_enable_regex_delimiters] = value
+  end
+
+  def self.mail_handler_enable_regex_excluded_filenames = self[:mail_handler_enable_regex_excluded_filenames]
+  def self.mail_handler_enable_regex_excluded_filenames? = self[:mail_handler_enable_regex_excluded_filenames].to_i > 0
+
+  def self.mail_handler_enable_regex_excluded_filenames=(value)
+    self[:mail_handler_enable_regex_excluded_filenames] = value
+  end
+
+  def self.mail_handler_excluded_filenames = self[:mail_handler_excluded_filenames]
+  def self.mail_handler_excluded_filenames? = self[:mail_handler_excluded_filenames].to_i > 0
+
+  def self.mail_handler_excluded_filenames=(value)
+    self[:mail_handler_excluded_filenames] = value
+  end
+
+  def self.mail_handler_api_enabled = self[:mail_handler_api_enabled]
+  def self.mail_handler_api_enabled? = self[:mail_handler_api_enabled].to_i > 0
+
+  def self.mail_handler_api_enabled=(value)
+    self[:mail_handler_api_enabled] = value
+  end
+
+  def self.mail_handler_api_key = self[:mail_handler_api_key]
+  def self.mail_handler_api_key? = self[:mail_handler_api_key].to_i > 0
+
+  def self.mail_handler_api_key=(value)
+    self[:mail_handler_api_key] = value
+  end
+
+  def self.mail_handler_preferred_body_part = self[:mail_handler_preferred_body_part]
+  def self.mail_handler_preferred_body_part? = self[:mail_handler_preferred_body_part].to_i > 0
+
+  def self.mail_handler_preferred_body_part=(value)
+    self[:mail_handler_preferred_body_part] = value
+  end
+
+  def self.issue_list_default_columns = self[:issue_list_default_columns]
+  def self.issue_list_default_columns? = self[:issue_list_default_columns].to_i > 0
+
+  def self.issue_list_default_columns=(value)
+    self[:issue_list_default_columns] = value
+  end
+
+  def self.issue_list_default_totals = self[:issue_list_default_totals]
+  def self.issue_list_default_totals? = self[:issue_list_default_totals].to_i > 0
+
+  def self.issue_list_default_totals=(value)
+    self[:issue_list_default_totals] = value
+  end
+
+  def self.related_issues_default_columns = self[:related_issues_default_columns]
+  def self.related_issues_default_columns? = self[:related_issues_default_columns].to_i > 0
+
+  def self.related_issues_default_columns=(value)
+    self[:related_issues_default_columns] = value
+  end
+
+  def self.display_related_issues_table_headers = self[:display_related_issues_table_headers]
+  def self.display_related_issues_table_headers? = self[:display_related_issues_table_headers].to_i > 0
+
+  def self.display_related_issues_table_headers=(value)
+    self[:display_related_issues_table_headers] = value
+  end
+
+  def self.display_subprojects_issues = self[:display_subprojects_issues]
+  def self.display_subprojects_issues? = self[:display_subprojects_issues].to_i > 0
+
+  def self.display_subprojects_issues=(value)
+    self[:display_subprojects_issues] = value
+  end
+
+  def self.time_entry_list_defaults = self[:time_entry_list_defaults]
+  def self.time_entry_list_defaults? = self[:time_entry_list_defaults].to_i > 0
+
+  def self.time_entry_list_defaults=(value)
+    self[:time_entry_list_defaults] = value
+  end
+
+  def self.project_list_display_type = self[:project_list_display_type]
+  def self.project_list_display_type? = self[:project_list_display_type].to_i > 0
+
+  def self.project_list_display_type=(value)
+    self[:project_list_display_type] = value
+  end
+
+  def self.project_list_defaults = self[:project_list_defaults]
+  def self.project_list_defaults? = self[:project_list_defaults].to_i > 0
+
+  def self.project_list_defaults=(value)
+    self[:project_list_defaults] = value
+  end
+
+  def self.default_project_query = self[:default_project_query]
+  def self.default_project_query? = self[:default_project_query].to_i > 0
+
+  def self.default_project_query=(value)
+    self[:default_project_query] = value
+  end
+
+  def self.issue_done_ratio = self[:issue_done_ratio]
+  def self.issue_done_ratio? = self[:issue_done_ratio].to_i > 0
+
+  def self.issue_done_ratio=(value)
+    self[:issue_done_ratio] = value
+  end
+
+  def self.issue_done_ratio_interval = self[:issue_done_ratio_interval]
+  def self.issue_done_ratio_interval? = self[:issue_done_ratio_interval].to_i > 0
+
+  def self.issue_done_ratio_interval=(value)
+    self[:issue_done_ratio_interval] = value
+  end
+
+  def self.default_projects_public = self[:default_projects_public]
+  def self.default_projects_public? = self[:default_projects_public].to_i > 0
+
+  def self.default_projects_public=(value)
+    self[:default_projects_public] = value
+  end
+
+  def self.default_projects_modules = self[:default_projects_modules]
+  def self.default_projects_modules? = self[:default_projects_modules].to_i > 0
+
+  def self.default_projects_modules=(value)
+    self[:default_projects_modules] = value
+  end
+
+  def self.default_projects_tracker_ids = self[:default_projects_tracker_ids]
+  def self.default_projects_tracker_ids? = self[:default_projects_tracker_ids].to_i > 0
+
+  def self.default_projects_tracker_ids=(value)
+    self[:default_projects_tracker_ids] = value
+  end
+
+  def self.new_project_user_role_id = self[:new_project_user_role_id]
+  def self.new_project_user_role_id? = self[:new_project_user_role_id].to_i > 0
+
+  def self.new_project_user_role_id=(value)
+    self[:new_project_user_role_id] = value
+  end
+
+  def self.sequential_project_identifiers = self[:sequential_project_identifiers]
+  def self.sequential_project_identifiers? = self[:sequential_project_identifiers].to_i > 0
+
+  def self.sequential_project_identifiers=(value)
+    self[:sequential_project_identifiers] = value
+  end
+
+  def self.default_users_hide_mail = self[:default_users_hide_mail]
+  def self.default_users_hide_mail? = self[:default_users_hide_mail].to_i > 0
+
+  def self.default_users_hide_mail=(value)
+    self[:default_users_hide_mail] = value
+  end
+
+  def self.default_users_no_self_notified = self[:default_users_no_self_notified]
+  def self.default_users_no_self_notified? = self[:default_users_no_self_notified].to_i > 0
+
+  def self.default_users_no_self_notified=(value)
+    self[:default_users_no_self_notified] = value
+  end
+
+  def self.default_users_time_zone = self[:default_users_time_zone]
+  def self.default_users_time_zone? = self[:default_users_time_zone].to_i > 0
+
+  def self.default_users_time_zone=(value)
+    self[:default_users_time_zone] = value
+  end
+
+  def self.default_users_auto_watch_on = self[:default_users_auto_watch_on]
+  def self.default_users_auto_watch_on? = self[:default_users_auto_watch_on].to_i > 0
+
+  def self.default_users_auto_watch_on=(value)
+    self[:default_users_auto_watch_on] = value
+  end
+
+  def self.repositories_encodings = self[:repositories_encodings]
+  def self.repositories_encodings? = self[:repositories_encodings].to_i > 0
+
+  def self.repositories_encodings=(value)
+    self[:repositories_encodings] = value
+  end
+
+  def self.commit_logs_encoding = self[:commit_logs_encoding]
+  def self.commit_logs_encoding? = self[:commit_logs_encoding].to_i > 0
+
+  def self.commit_logs_encoding=(value)
+    self[:commit_logs_encoding] = value
+  end
+
+  def self.commit_logs_formatting = self[:commit_logs_formatting]
+  def self.commit_logs_formatting? = self[:commit_logs_formatting].to_i > 0
+
+  def self.commit_logs_formatting=(value)
+    self[:commit_logs_formatting] = value
+  end
+
+  def self.repository_log_display_limit = self[:repository_log_display_limit]
+  def self.repository_log_display_limit? = self[:repository_log_display_limit].to_i > 0
+
+  def self.repository_log_display_limit=(value)
+    self[:repository_log_display_limit] = value
+  end
+
+  def self.ui_theme = self[:ui_theme]
+  def self.ui_theme? = self[:ui_theme].to_i > 0
+
+  def self.ui_theme=(value)
+    self[:ui_theme] = value
+  end
+
+  def self.favicon = self[:favicon]
+  def self.favicon? = self[:favicon].to_i > 0
+
+  def self.favicon=(value)
+    self[:favicon] = value
+  end
+
+  def self.emails_footer = self[:emails_footer]
+  def self.emails_footer? = self[:emails_footer].to_i > 0
+
+  def self.emails_footer=(value)
+    self[:emails_footer] = value
+  end
+
+  def self.avatar_enabled = self[:avatar_enabled]
+  def self.avatar_enabled? = self[:avatar_enabled].to_i > 0
+
+  def self.avatar_enabled=(value)
+    self[:avatar_enabled] = value
+  end
+
+  def self.gravatar_enabled = self[:gravatar_enabled]
+  def self.gravatar_enabled? = self[:gravatar_enabled].to_i > 0
+
+  def self.gravatar_enabled=(value)
+    self[:gravatar_enabled] = value
+  end
+
+  def self.gravatar_default = self[:gravatar_default]
+  def self.gravatar_default? = self[:gravatar_default].to_i > 0
+
+  def self.gravatar_default=(value)
+    self[:gravatar_default] = value
+  end
+
+  def self.start_of_week = self[:start_of_week]
+  def self.start_of_week? = self[:start_of_week].to_i > 0
+
+  def self.start_of_week=(value)
+    self[:start_of_week] = value
+  end
+
+  def self.rest_api_enabled = self[:rest_api_enabled]
+  def self.rest_api_enabled? = self[:rest_api_enabled].to_i > 0
+
+  def self.rest_api_enabled=(value)
+    self[:rest_api_enabled] = value
+  end
+
+  def self.jsonp_enabled = self[:jsonp_enabled]
+  def self.jsonp_enabled? = self[:jsonp_enabled].to_i > 0
+
+  def self.jsonp_enabled=(value)
+    self[:jsonp_enabled] = value
+  end
+
+  def self.webhooks_enabled = self[:webhooks_enabled]
+  def self.webhooks_enabled? = self[:webhooks_enabled].to_i > 0
+
+  def self.webhooks_enabled=(value)
+    self[:webhooks_enabled] = value
+  end
+
+  def self.default_notification_option = self[:default_notification_option]
+  def self.default_notification_option? = self[:default_notification_option].to_i > 0
+
+  def self.default_notification_option=(value)
+    self[:default_notification_option] = value
+  end
+
+  def self.emails_header = self[:emails_header]
+  def self.emails_header? = self[:emails_header].to_i > 0
+
+  def self.emails_header=(value)
+    self[:emails_header] = value
+  end
+
+  def self.thumbnails_enabled = self[:thumbnails_enabled]
+  def self.thumbnails_enabled? = self[:thumbnails_enabled].to_i > 0
+
+  def self.thumbnails_enabled=(value)
+    self[:thumbnails_enabled] = value
+  end
+
+  def self.thumbnails_size = self[:thumbnails_size]
+  def self.thumbnails_size? = self[:thumbnails_size].to_i > 0
+
+  def self.thumbnails_size=(value)
+    self[:thumbnails_size] = value
+  end
+
+  def self.non_working_week_days = self[:non_working_week_days]
+  def self.non_working_week_days? = self[:non_working_week_days].to_i > 0
+
+  def self.non_working_week_days=(value)
+    self[:non_working_week_days] = value
+  end
+
+  def self.new_item_menu_tab = self[:new_item_menu_tab]
+  def self.new_item_menu_tab? = self[:new_item_menu_tab].to_i > 0
+
+  def self.new_item_menu_tab=(value)
+    self[:new_item_menu_tab] = value
+  end
+
+  def self.timelog_required_fields = self[:timelog_required_fields]
+  def self.timelog_required_fields? = self[:timelog_required_fields].to_i > 0
+
+  def self.timelog_required_fields=(value)
+    self[:timelog_required_fields] = value
+  end
+
+  def self.timelog_accept_0_hours = self[:timelog_accept_0_hours]
+  def self.timelog_accept_0_hours? = self[:timelog_accept_0_hours].to_i > 0
+
+  def self.timelog_accept_0_hours=(value)
+    self[:timelog_accept_0_hours] = value
+  end
+
+  def self.timelog_max_hours_per_day = self[:timelog_max_hours_per_day]
+  def self.timelog_max_hours_per_day? = self[:timelog_max_hours_per_day].to_i > 0
+
+  def self.timelog_max_hours_per_day=(value)
+    self[:timelog_max_hours_per_day] = value
+  end
+
+  def self.timelog_accept_future_dates = self[:timelog_accept_future_dates]
+  def self.timelog_accept_future_dates? = self[:timelog_accept_future_dates].to_i > 0
+
+  def self.timelog_accept_future_dates=(value)
+    self[:timelog_accept_future_dates] = value
+  end
+
+  def self.timelog_accept_closed_issues = self[:timelog_accept_closed_issues]
+  def self.timelog_accept_closed_issues? = self[:timelog_accept_closed_issues].to_i > 0
+
+  def self.timelog_accept_closed_issues=(value)
+    self[:timelog_accept_closed_issues] = value
+  end
+
+  def self.show_status_changes_in_mail_subject = self[:show_status_changes_in_mail_subject]
+  def self.show_status_changes_in_mail_subject? = self[:show_status_changes_in_mail_subject].to_i > 0
+
+  def self.show_status_changes_in_mail_subject=(value)
+    self[:show_status_changes_in_mail_subject] = value
+  end
+
+  def self.wiki_tablesort_enabled = self[:wiki_tablesort_enabled]
+  def self.wiki_tablesort_enabled? = self[:wiki_tablesort_enabled].to_i > 0
+
+  def self.wiki_tablesort_enabled=(value)
+    self[:wiki_tablesort_enabled] = value
+  end
+
+  def self.reactions_enabled = self[:reactions_enabled]
+  def self.reactions_enabled? = self[:reactions_enabled].to_i > 0
+
+  def self.reactions_enabled=(value)
+    self[:reactions_enabled] = value
+  end
+
+  # Registers a setting, and defines its getter, predicate and setter unless
+  # +accessors+ is false (the settings of config/settings.yml have theirs
+  # written out above).
   # Then setting values can be read using: Setting.some_setting_name
   # or set using Setting.some_setting_name = "some value"
-  def self.define_setting(name, options={})
+  def self.define_setting(name, options={}, accessors: true)
     available_settings[name.to_s] = options
+    return unless accessors
 
     src = <<~END_SRC
       def self.#{name}
@@ -353,7 +1216,7 @@ class Setting < ApplicationRecord
 
   def self.load_available_settings
     YAML.load_file(Rails.root.join('config/settings.yml')).each do |name, options|
-      define_setting name, options
+      define_setting name, options, accessors: false
     end
   end
 

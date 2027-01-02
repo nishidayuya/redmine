@@ -24,6 +24,15 @@ class SettingTest < ActiveSupport::TestCase
     User.current = nil
   end
 
+  def test_every_setting_should_have_its_accessors_written_out
+    YAML.load_file(Rails.root.join('config/settings.yml')).each_key do |name|
+      %W(#{name} #{name}? #{name}=).each do |method_name|
+        assert Setting.singleton_class.public_method_defined?(method_name, false),
+               "Setting.#{method_name} is not defined in app/models/setting.rb"
+      end
+    end
+  end
+
   def test_read_default
     assert_equal "Redmine", Setting.app_title
     assert Setting.self_registration?

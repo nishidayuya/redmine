@@ -293,7 +293,6 @@ class Project < ApplicationRecord
     self.find(*)
   end
 
-  alias :base_reload :reload
   def reload(*)
     @principals = nil
     @users = nil
@@ -312,7 +311,7 @@ class Project < ApplicationRecord
     @override_members = nil
     @assignable_users = nil
     @last_activity_date = nil
-    base_reload(*)
+    super
   end
 
   def to_param

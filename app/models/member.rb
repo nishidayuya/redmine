@@ -66,10 +66,9 @@ class Member < ApplicationRecord
       reorder("#{Project.table_name}.lft")
   end)
 
-  alias :base_reload :reload
   def reload(*)
     @managed_roles = nil
-    base_reload(*)
+    super
   end
 
   def role

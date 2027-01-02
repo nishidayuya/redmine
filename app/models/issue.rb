@@ -273,7 +273,6 @@ class Issue < ApplicationRecord
     super
   end
 
-  alias :base_reload :reload
   def reload(*)
     @workflow_rule_by_attribute = nil
     @invalid_tracker_id = nil
@@ -282,7 +281,7 @@ class Issue < ApplicationRecord
     @total_estimated_hours = nil
     @last_updated_by = nil
     @last_notes = nil
-    base_reload(*)
+    super
   end
 
   # Overrides Redmine::Acts::Customizable::InstanceMethods#available_custom_fields
